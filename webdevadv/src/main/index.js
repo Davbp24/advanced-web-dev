@@ -1,9 +1,13 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
 import { runSolver, solverCommand } from './solver'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { initializeDatabase, db } from '../../database/initialize'
+import { initializeDatabase, addToTable, readSchedules, db } from '../../database/initialize'
+import XLSX from 'xlsx'
+import employeeDB from '../../employee/empDBLogic'
+import { parseSheet } from '../../parser/parse'
+import { registerIpcHandlers, SPREADSHEET_FILTERS } from './ipc'
 
 function createWindow() {
   // Create the browser window.
@@ -67,6 +71,21 @@ app.whenReady().then(() => {
         platform: process.platform
       })
     )
+  })
+
+  // Employees, spreadsheet parser and saved schedules (see ./ipc.js)
+  registerIpcHandlers(ipcMain, {
+    employees: employeeDB,
+    pickFile: async () => {
+      const result = await dialog.showOpenDialog({
+        properties: ['openFile'],
+        filters: SPREADSHEET_FILTERS
+      })
+      return result.canceled ? null : result.filePaths[0]
+    },
+    parseFile: (filePath) => parseSheet(XLSX.readFile(filePath, { cellDates: true })),
+    saveSchedule: (scheduleJson) => addToTable(scheduleJson, db),
+    loadSchedules: () => readSchedules(db)
   })
 
   createWindow()
