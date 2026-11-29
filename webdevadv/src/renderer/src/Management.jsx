@@ -16,7 +16,7 @@ function Management() {
       </div>
       <div className="management-actions">
         <button id="schedule-btn" type="button">Manage Schedule</button>
-        <button id="employee-btn" type="button">Manage Employees</button>
+        <button id="employee-btn" type="button" onClick={() => navigate('/employees')}>Manage Employees</button>
       </div>
     </main>
   )
