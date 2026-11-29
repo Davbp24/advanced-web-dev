@@ -1,5 +1,4 @@
 import './assets/app.css';
-import React from 'react';
 
 function Error404() {
   const ipcHandle = () => window.electron.ipcRenderer.send('ping')
@@ -15,4 +14,4 @@ function Error404() {
   )
 }
 
-export default App
+export default Error404;

@@ -94,4 +94,13 @@ function main() {
   console.log('JSON:\n', jsonData);
 }
 
-main();
+// Run main() only when this file is started directly (node parse.js), not when
+// the app imports parseSheet. The typeof checks keep it safe in the tests,
+// which load this file without a 'module' object.
+if (typeof module !== 'undefined' && typeof require !== 'undefined' && require.main === module) {
+  main();
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { parseSheet };
+}

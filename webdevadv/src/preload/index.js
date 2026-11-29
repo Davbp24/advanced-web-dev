@@ -3,7 +3,21 @@ import { contextBridge, ipcRenderer } from 'electron'
 
 // Custom APIs for renderer
 const api = {
-  solve: (data) => ipcRenderer.invoke('solve', data)
+  solve: (data) => ipcRenderer.invoke('solve', data),
+
+  // Employees: addEmployee({ name, occupation }) -> { ok, id }
+  //            getEmployees() -> { ok, employees: [{ id, employee_name, occupation }] }
+  addEmployee: (employee) => ipcRenderer.invoke('employees:add', employee),
+  getEmployees: () => ipcRenderer.invoke('employees:getAll'),
+
+  // Opens a file picker and parses the spreadsheet -> { ok, shows } or { ok: false, canceled }
+  openSpreadsheet: () => ipcRenderer.invoke('spreadsheet:open'),
+
+  // Saves a solver schedule to the database -> { ok }
+  saveSchedule: (schedule) => ipcRenderer.invoke('schedules:save', schedule),
+
+  // Saved schedules, newest first -> { ok, schedules: [{ id, date, schedule }] }
+  getSchedules: () => ipcRenderer.invoke('schedules:getAll')
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
