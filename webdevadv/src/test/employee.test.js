@@ -7,5 +7,7 @@ test("Employee can be imported and stores employee details", () => {
 
     expect(employee.getName()).toBe('Alex');
     expect(employee.getOccupation()).toBe('Usher');
-})
+});
+
+
 
