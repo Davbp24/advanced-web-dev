@@ -1,0 +1,60 @@
+.management {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+}
+
+.management h1 {
+  margin: 0;
+}
+
+.management-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, 420px);
+}
+
+.management-actions button {
+  padding: 14px 18px;
+  cursor: pointer;
+}
+
+@media (max-width: 440px) {
+  .management-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+.inputText {
+  padding: 10px;
+  margin: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.item1 {
+}
+
+#employee-btn {
+    padding: 10px;
+    padding-left: 15px;
+    padding-right: 15px;
+    margin: 10px;
+    cursor: pointer;
+}
+
+#schedule-btn {
+    padding: 10px;
+    padding-left: 15px;
+    padding-right: 15px;
+    margin: 10px;
+    cursor: pointer;
+}
