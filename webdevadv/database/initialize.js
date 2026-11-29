@@ -114,6 +114,12 @@ function addToTable(scheduleJson, db, tableName = TABLE_NAME) {
   } 
 }
 
+// Returns every saved schedule, newest first: [{ id, date, schedule }]
+// (schedule is the JSON text that addToTable saved)
+function readSchedules(db, tableName = TABLE_NAME) {
+  return db.prepare(`SELECT id, date, schedule FROM ${tableName} ORDER BY id DESC`).all()
+}
+
 function initializeDatabase(){
   const dbPath = join(app.getPath('userData'), DATABASE_NAME)
   db = new Database(dbPath)
@@ -133,5 +139,6 @@ function initializeDatabase(){
 export {
   initializeDatabase,
   addToTable,
+  readSchedules,
   db
 }
