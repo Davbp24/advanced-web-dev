@@ -9,12 +9,12 @@ function fakeDeps(overrides = {}) {
     saved,
     deps: {
       employees: {
-        writeToDB: (name, occupation) => {
+        addEmployee: (name, occupation) => {
           if (!name?.trim() || !occupation?.trim()) throw new Error('Name and occupation are required')
           rows.push({ id: rows.length + 1, employee_name: name, occupation })
           return BigInt(rows.length)
         },
-        retrieveAllFromDB: () => rows
+        retrieveAllEmployees: () => rows
       },
       pickFile: async () => '/fake/MovieData.xlsx',
       parseFile: () => ({ shows: [{ id: 'm1', title: 'Movie 1', start: '12:30', auditorium: 1 }] }),
@@ -48,8 +48,8 @@ describe('employees', () => {
   test('returns an error if the database is not ready', () => {
     const { deps } = fakeDeps({
       employees: {
-        writeToDB: () => {},
-        retrieveAllFromDB: () => {
+        addEmployee: () => {},
+        retrieveAllEmployees: () => {
           throw new Error('Database not initialized')
         }
       }
@@ -136,4 +136,12 @@ test('registers one handler per channel', () => {
   registerIpcHandlers(ipcMain, deps)
   const channels = ipcMain.handle.mock.calls.map(([channel]) => channel)
   expect(channels.sort()).toEqual(Object.values(CHANNELS).sort())
+})
+
+// Guards against renames: the real employee module must have the functions
+// the IPC handlers call (a rename in empDBLogic.js broke this once).
+test('the real employee module has the functions the handlers use', async () => {
+  const { default: employeeDB } = await import('../../employee/empDBLogic.js')
+  expect(typeof employeeDB.addEmployee).toBe('function')
+  expect(typeof employeeDB.retrieveAllEmployees).toBe('function')
 })
