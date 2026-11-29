@@ -23,7 +23,7 @@ function fail(err) {
 
 // Builds the handler functions from their dependencies. Kept separate from
 // Electron so the logic can be unit tested with fakes.
-//   employees:     { writeToDB(name, occupation), retrieveAllFromDB() }
+//   employees:     { addEmployee(name, occupation), retrieveAllEmployees() } (employee/empDBLogic.js)
 //   pickFile:      async () => file path, or null if the user cancels
 //   parseFile:     (path) => { shows: [...] }
 //   saveSchedule:  (scheduleJsonString) => void
@@ -32,7 +32,7 @@ export function createHandlers({ employees, pickFile, parseFile, saveSchedule, l
   return {
     addEmployee(employee) {
       try {
-        const id = employees.writeToDB(employee?.name, employee?.occupation)
+        const id = employees.addEmployee(employee?.name, employee?.occupation)
         return { ok: true, id: Number(id) }
       } catch (err) {
         return fail(err)
@@ -41,7 +41,7 @@ export function createHandlers({ employees, pickFile, parseFile, saveSchedule, l
 
     getEmployees() {
       try {
-        return { ok: true, employees: employees.retrieveAllFromDB() }
+        return { ok: true, employees: employees.retrieveAllEmployees() }
       } catch (err) {
         return fail(err)
       }
