@@ -15,7 +15,7 @@ vi.mock('../../database/initialize', () => ({
     db: { prepare: mockPrepare}
 }));
 
-import empDBLogic from '../employee/empDBLogic.js';
+import empDBLogic from '../../employee/empDBLogic.js';
 describe('empDBLogic', () => {
     beforeEach(() => {
         vi.clearAllMocks();
