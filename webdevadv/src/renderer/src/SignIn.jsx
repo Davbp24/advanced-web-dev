@@ -31,7 +31,7 @@ function SignIn() {
     <div className="sign-in-page">
       <div className="container">
         <div className="title">
-          <h1>Scheduler Portal</h1>
+          <h1>Manager Portal</h1>
         </div>
 
         <div className="controls">

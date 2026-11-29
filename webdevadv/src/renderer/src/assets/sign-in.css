@@ -40,9 +40,33 @@ input {
 #sign-in-button {
   padding: 10px 15px 10px 15px;
   margin: 20px 0 0;
-  background-color: blue;
+  background-color: var(--blue-accent);
   color: white;
   border: none;
-  border-radius: 5px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+#sign-in-button:hover {
+  background-color: var(--blue-hover);
+}
+
+#sign-in-button:active {
+  background-color: var(--blue-active);
+}
+
+/* this activates when you press Tab on the page and go to the button */
+#sign-in-button:focus-visible {
+  outline: 3px solid var(--blue-focus);
+  outline-offset: 4px;
+}
+
+/* for accessibility -- prevents the button transition from occurring for users that disabled that their OS does not include animation on web pages  */
+@media (prefers-reduced-motion: reduce) {
+  #sign-in-button {
+    transition: none;
+  }
 }
