@@ -1,0 +1,159 @@
+.employees-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 150px;
+}
+
+.employees-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.employees-panel h1 {
+  margin-bottom: 24px;
+  text-align: center;
+  font-size: 2.5rem;
+}
+
+.employees-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.employees-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+}
+
+.employees-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left; /* align columns to leftmost side of their column widths */
+}
+
+.employees-table th,
+.employees-table td {
+  padding: 16px;
+  border-bottom: 1px solid #dbe3ef;
+}
+
+.employees-table thead {
+  background: var(--blue-accent);
+  color: white;
+}
+
+.employees-table thead th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.employees-table th:first-child {
+  overflow-wrap: anywhere;
+}
+
+/* makes 2nd, 3rd, and 4th thead th column go to the rightmost side */
+.employees-table thead th:nth-child(n + 2) {
+  width: 1%;
+}
+
+.employees-table td:nth-child(2),
+.employees-table td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.employees-table th:nth-child(2),
+.employees-table td:nth-child(2) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.employees-table th:last-child,
+.employees-table td:last-child {
+  text-align: right;
+}
+
+.employees-table tbody tr:last-child > * {
+  border-bottom: none;
+}
+
+.employees-table .employees-empty {
+  text-align: center;
+  color: #475569;
+}
+
+.employee-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+
+/* 
+=================
+Buttons
+=================
+*/
+.employee-button {
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--blue-accent);
+  background: white;
+  border: 1px solid var(--blue-accent);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.employee-create-button {
+  background: var(--blue-accent);
+  color: white;
+}
+
+.employee-create-button:hover,
+.employee-edit-button:hover {
+  background: var(--blue-hover);
+  border-color: var(--blue-hover);
+  color: white;
+}
+
+.employee-create-button:active,
+.employee-edit-button:active {
+  background: var(--blue-active);
+  border-color: var(--blue-active);
+  color: white;
+}
+
+.employee-delete-button {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.employee-delete-button:hover {
+  background: #fef2f2;
+  border-color: #b91c1c;
+}
+
+.employee-delete-button:active {
+  background: #fee2e2;
+}
+
+.employee-button:focus-visible {
+  outline: 3px solid var(--blue-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .employee-button {
+    transition: none;
+  }
+}
+
+.employees-error {
+  color: #b91c1c;
+  margin-bottom: 16px;
+}

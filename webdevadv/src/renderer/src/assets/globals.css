@@ -1,0 +1,12 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --blue-accent: #1d4ed8;
+  --blue-hover: #1e40af;
+  --blue-active: #1e3a8a;
+  --blue-focus: #2563eb;
+}
