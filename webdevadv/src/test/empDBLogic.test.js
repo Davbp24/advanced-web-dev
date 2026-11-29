@@ -23,7 +23,7 @@ describe('empDBLogic', () => {
     it('writeToDB inserts an employee and returns lastInsertRowid', () => {
         mockRun.mockReturnValue({ lastInsertRowid: 1});
         
-        const id = empDBLogic.writeToDB('Alex', 'Server')
+        const id = empDBLogic.addEmployee('Alex', 'Server')
 
         expect(mockPrepare).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO employeesTable'));
         expect(mockRun).toHaveBeenCalled('Alex','Server');
@@ -37,6 +37,6 @@ describe('empDBLogic', () => {
         vi.clearAllMocks();
     });
 
-    it('writeToDB Happy Path: ')
+    it('addEmployee Happy Path: ')
 })
 
