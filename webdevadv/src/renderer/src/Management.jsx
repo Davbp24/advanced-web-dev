@@ -9,13 +9,13 @@ function Management() {
 //This is the sign-in page for the scheduler application
   return (
     <>
-    <main className="management">
-      <h1>Scheduler</h1>
-      <div className="management-actions">
-        <button id="employee-btn">Manage Employees</button>
-        <button id="schedule-btn">Manage Schedule</button>
-      </div>
-    </main>
+      <main className="management">
+        <h1>Scheduler</h1>
+        <div className="management-actions">
+          <button id="employee-btn">Manage Employees</button>
+          <button id="schedule-btn">Manage Schedule</button>
+        </div>
+      </main>
 
       <button id="sign-in-button" onClick={() => { navigate('/') }}>App.jsx</button>
     </>
