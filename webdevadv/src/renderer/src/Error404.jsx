@@ -1,4 +1,4 @@
-import './assets/app.css';
+
 
 function Error404() {
   const ipcHandle = () => window.electron.ipcRenderer.send('ping')
