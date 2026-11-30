@@ -3,6 +3,7 @@ import './assets/main.css';
 import { StrictMode } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { createRoot } from 'react-dom/client';
+import Schedule from './Schedule';
 import SignIn from './SignIn';
 import Management from './Management';
 import Employees from './Employees'
@@ -16,6 +17,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/" element={<SignIn />} />
         <Route path="/management" element={<Management />} />
         <Route path="/employees" element={<Employees />} />
+        <Route path ="/schedule" element={<Schedule />} />
         <Route path="*" element={<Error404 />} />
       </Routes>
     </HashRouter>
