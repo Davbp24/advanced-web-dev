@@ -1,4 +1,4 @@
-// Connects the app's features (employees, spreadsheet parser, saved schedules)
+// Connects the app's features (employees, spreadsheet parser, schedules)
 // to the renderer. The renderer can't touch the database or the file system
 // directly, so each feature gets an IPC channel here and a matching function
 // in src/preload/index.js (window.api.*).
@@ -12,8 +12,11 @@ export const CHANNELS = {
   getEmployees: 'employees:getAll',
   openSpreadsheet: 'spreadsheet:open',
   saveSchedule: 'schedules:save',
-  getSchedules: 'schedules:getAll'
+  getSchedules: 'schedules:getAll',
+  generateSchedule: 'schedules:generate'
 }
+
+import { buildSolverInput } from './schedule.js'
 
 const SPREADSHEET_FILTERS = [{ name: 'Spreadsheets', extensions: ['xlsx', 'xls', 'csv'] }]
 
@@ -28,7 +31,8 @@ function fail(err) {
 //   parseFile:     (path) => { shows: [...] }
 //   saveSchedule:  (scheduleJsonString) => void
 //   loadSchedules: () => [{ id, date, schedule: JSON text }]
-export function createHandlers({ employees, pickFile, parseFile, saveSchedule, loadSchedules }) {
+//   solve:         async (solverInput) => { ok, schedule } or { ok: false, error } (main/solver.js)
+export function createHandlers({ employees, pickFile, parseFile, saveSchedule, loadSchedules, solve }) {
   return {
     addEmployee(employee) {
       try {
@@ -68,6 +72,19 @@ export function createHandlers({ employees, pickFile, parseFile, saveSchedule, l
       }
     },
 
+    // The Manage Schedule page sends { date, shows, staff }. This builds the
+    // solver input (adding the default rules) and runs the solver.
+    // Returns the solver's { ok, schedule } or { ok: false, error }.
+    async generateSchedule(request) {
+      try {
+        const built = buildSolverInput(request ?? {})
+        if (!built.ok) return built
+        return await solve(built.input)
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
     getSchedules() {
       try {
         const schedules = loadSchedules().map((row) => ({
@@ -91,6 +108,7 @@ export function registerIpcHandlers(ipcMain, deps) {
   ipcMain.handle(CHANNELS.openSpreadsheet, () => handlers.openSpreadsheet())
   ipcMain.handle(CHANNELS.saveSchedule, (_, schedule) => handlers.saveSchedule(schedule))
   ipcMain.handle(CHANNELS.getSchedules, () => handlers.getSchedules())
+  ipcMain.handle(CHANNELS.generateSchedule, (_, request) => handlers.generateSchedule(request))
   return handlers
 }
 

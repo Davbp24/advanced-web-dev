@@ -58,11 +58,9 @@ app.whenReady().then(() => {
 
   // IPC test
   ipcMain.on('ping', () => console.log('pong'))
-  ipcMain.handle('solve', (_, data) => {
-    if (!data || !data.rules || !Array.isArray(data.servers) || !Array.isArray(data.shows)) {
-      return { ok: false, error: 'Invalid request: expected rules plus lists of servers and shows' }
-    }
-    return runSolver(
+  // Runs the solver: Python in development, the bundled program in the installed app.
+  const solve = (data) =>
+    runSolver(
       data,
       solverCommand({
         isPackaged: app.isPackaged,
@@ -71,9 +69,14 @@ app.whenReady().then(() => {
         platform: process.platform
       })
     )
+
+  ipcMain.handle('solve', (_, data) => {
+    if (!data || !data.rules || !Array.isArray(data.servers) || !Array.isArray(data.shows)) {
+      return { ok: false, error: 'Invalid request: expected rules plus lists of servers and shows' }
+    }
+    return solve(data)
   })
 
-  // Employees, spreadsheet parser and saved schedules (see ./ipc.js)
   registerIpcHandlers(ipcMain, {
     employees: employeeDB,
     pickFile: async () => {
@@ -85,7 +88,8 @@ app.whenReady().then(() => {
     },
     parseFile: (filePath) => parseSheet(XLSX.readFile(filePath, { cellDates: true })),
     saveSchedule: (scheduleJson) => addToTable(scheduleJson, db),
-    loadSchedules: () => readSchedules(db)
+    loadSchedules: () => readSchedules(db),
+    solve
   })
 
   createWindow()

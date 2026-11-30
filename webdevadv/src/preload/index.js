@@ -17,7 +17,12 @@ const api = {
   saveSchedule: (schedule) => ipcRenderer.invoke('schedules:save', schedule),
 
   // Saved schedules, newest first -> { ok, schedules: [{ id, date, schedule }] }
-  getSchedules: () => ipcRenderer.invoke('schedules:getAll')
+  getSchedules: () => ipcRenderer.invoke('schedules:getAll'),
+
+  // Builds the solver input and runs the solver in one call.
+  // generateSchedule({ date: 'YYYY-MM-DD', shows, staff: [{ id, employee_name, shift_start, shift_end }] })
+  //   -> { ok: true, schedule } or { ok: false, error }
+  generateSchedule: (request) => ipcRenderer.invoke('schedules:generate', request)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
