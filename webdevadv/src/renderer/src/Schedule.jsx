@@ -82,6 +82,7 @@ function Schedule() {
               Print
             </button>
           </div>
+
           <div className="schedule-date-bar">
             <div className="schedule-day-buttons">
               <button
@@ -125,7 +126,9 @@ function Schedule() {
               }}
             />
           </div>
+          
         </div>
+
         <div className="employees-table-wrapper schedule-table-wrapper">
           <table className="employees-table schedule-table" aria-labelledby="schedule-title">
             <thead>
