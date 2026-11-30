@@ -1,6 +1,7 @@
 import './assets/globals.css';
 import './assets/employees.css';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 // Temporary sample data while the database is unavailable.
 const employees = [
@@ -12,6 +13,7 @@ const employees = [
 ];
 
 function Employees() {
+  const navigate = useNavigate();
   // const [employees, setEmployees] = useState([]);
   // const [loading, setLoading] = useState(true);
   // const [error, setError] = useState('');
@@ -34,6 +36,10 @@ function Employees() {
   // }, []);
 
   return (
+    <>
+     <button className='sign-out-button' onClick={() => navigate('/management')}>
+        Back
+    </button>
     <main className="employees-page">
       <section className="employees-panel" aria-labelledby="employees-title">
         <h1 id="employees-title">Employees</h1>
@@ -83,6 +89,9 @@ function Employees() {
         </div>
       </section>
     </main>
+
+
+    </>
   )
 }
 
