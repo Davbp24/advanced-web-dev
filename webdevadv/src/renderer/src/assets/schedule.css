@@ -1,0 +1,145 @@
+﻿.schedule-page {
+  min-height: 100vh;
+  padding: 76px clamp(12px, 5vw, 72px) 32px;
+}
+
+.schedule-panel {
+  width: min(100%, 1100px);
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 32px);
+  background: white;
+  color: inherit;
+}
+
+.schedule-panel h1 {
+  text-align: center;
+  margin-bottom: 18px;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.schedule-toolbar,
+.schedule-date-bar,
+.schedule-day-buttons,
+.schedule-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-toolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.schedule-date-bar {
+  justify-content: flex-end;
+  margin-left: auto;
+  background: white;
+  border-radius: 8px;
+}
+
+.schedule-day-buttons button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.schedule-date {
+  min-height: 38px;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--blue-accent);
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+
+.schedule-date:focus-visible {
+  outline: 3px solid var(--blue-focus);
+  outline-offset: 2px;
+}
+
+.schedule-actions {
+  flex-wrap: wrap;
+}
+
+.schedule-actions button {
+  min-width: 76px;
+}
+
+.schedule-actions .employee-delete-button {
+  background-color: #b91c1c;
+  border-color: #b91c1c;
+  color: white;
+}
+
+.schedule-actions .employee-delete-button:hover {
+  background-color: #991b1b;
+  border-color: #991b1b;
+}
+
+.schedule-actions .employee-delete-button:active {
+  background-color: #7f1d1d;
+  border-color: #7f1d1d;
+}
+
+.schedule-actions .employee-delete-button:focus-visible {
+  outline: 3px solid #991b1b;
+  outline-offset: 3px;
+}
+
+.schedule-print-button {
+  background: #e5e7eb;
+  border-color: #9ca3af;
+  color: #374151;
+}
+
+.schedule-print-button:hover {
+  background: #4b5563;
+  border-color: #4b5563;
+  color: white;
+}
+
+.schedule-print-button:active {
+  background: #374151;
+  border-color: #374151;
+}
+
+.schedule-date,
+.schedule-date::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.schedule-table-wrapper {
+  max-height: 62vh;
+  overflow: auto;
+  background: white;
+}
+
+.schedule-table thead {
+  position: sticky;
+  top: 0;
+}
+
+.schedule-table tbody tr:nth-child(even) {
+  background: #f5f6f8;
+}
+
+.schedule-table td:last-child {
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .schedule-date-bar {
+    flex-wrap: wrap;
+  }
+
+  .schedule-table th,
+  .schedule-table td {
+    padding: 10px;
+  }
+}
