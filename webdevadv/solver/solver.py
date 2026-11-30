@@ -18,6 +18,117 @@ def is_eligible(server, show, rules):
     return earliest <= show["start_min"] <= latest
 
 
+# ---- Input validation ----------------------------------------------------
+
+REQUIRED_RULES = [
+    "first_show_after_shift_start",
+    "no_show_before_shift_end",
+    "min_minutes_between_show_starts",
+    "preferred_minutes_between_show_starts",
+    "min_shows_per_server",
+    "min_servers_per_show",
+    "max_servers_per_show",
+]
+
+
+def is_valid_time(value):
+    """True for 'H:MM' or 'HH:MM' with hours 0-23 and minutes 0-59."""
+    if not isinstance(value, str) or value.count(":") != 1:
+        return False
+    hours, minutes = value.split(":")
+    if not (hours.isdigit() and minutes.isdigit() and len(minutes) == 2):
+        return False
+    return 0 <= int(hours) <= 23 and 0 <= int(minutes) <= 59
+
+
+def is_whole_number(value):
+    """True for 0, 1, 2, ... (bool counts as int in Python, so exclude it)."""
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def validate_input(data):
+    """Return a list of readable problems with the input. Empty list = OK to solve."""
+    if not isinstance(data, dict):
+        return ["Input must be a JSON object"]
+
+    errors = []
+    for key in ("date", "rules", "servers", "shows"):
+        if key not in data:
+            errors.append(f"Missing '{key}'")
+    if errors:
+        return errors
+
+    # Date
+    try:
+        datetime.strptime(str(data["date"]), "%Y-%m-%d")
+    except ValueError:
+        errors.append(f"Date must be YYYY-MM-DD, got '{data['date']}'")
+
+    # Rules
+    rules = data["rules"]
+    if not isinstance(rules, dict):
+        errors.append("'rules' must be an object")
+    else:
+        for name in REQUIRED_RULES:
+            if name not in rules:
+                errors.append(f"Missing rule '{name}'")
+            elif not is_whole_number(rules[name]):
+                errors.append(f"Rule '{name}' must be a whole number 0 or more")
+        if not errors:
+            if rules["min_servers_per_show"] > rules["max_servers_per_show"]:
+                errors.append("min_servers_per_show can't be more than max_servers_per_show")
+            if rules["min_minutes_between_show_starts"] > rules["preferred_minutes_between_show_starts"]:
+                errors.append("min_minutes_between_show_starts can't be more than preferred_minutes_between_show_starts")
+
+    # Servers
+    servers = data["servers"]
+    if not isinstance(servers, list) or len(servers) == 0:
+        errors.append("No servers to schedule")
+    else:
+        seen = set()
+        for i, s in enumerate(servers, start=1):
+            if not isinstance(s, dict):
+                errors.append(f"Server #{i} is not an object")
+                continue
+            label = s.get("name") or f"Server {s.get('id') or '#' + str(i)}"
+            for field in ("id", "name", "shift_start", "shift_end"):
+                if field not in s or s[field] in ("", None):
+                    errors.append(f"{label} is missing '{field}'")
+            if s.get("id") in seen:
+                errors.append(f"Duplicate server id '{s['id']}'")
+            seen.add(s.get("id"))
+            start, end = s.get("shift_start"), s.get("shift_end")
+            for field, value in (("shift_start", start), ("shift_end", end)):
+                if value not in ("", None) and not is_valid_time(value):
+                    errors.append(f"{label} has an invalid {field} '{value}' (use HH:MM, 24-hour)")
+            if is_valid_time(start) and is_valid_time(end) and to_minutes(end) <= to_minutes(start):
+                errors.append(f"{label}'s shift ends ({end}) before it starts ({start})")
+
+    # Shows
+    shows = data["shows"]
+    if not isinstance(shows, list) or len(shows) == 0:
+        errors.append("No shows to schedule")
+    else:
+        seen = set()
+        for i, m in enumerate(shows, start=1):
+            if not isinstance(m, dict):
+                errors.append(f"Show #{i} is not an object")
+                continue
+            label = m.get("title") or m.get("id") or f"#{i}"
+            if is_valid_time(m.get("start")):
+                label += f" at {m['start']}"
+            for field in ("id", "title", "start"):
+                if field not in m or m[field] in ("", None):
+                    errors.append(f"Show {label} is missing '{field}'")
+            if m.get("id") in seen:
+                errors.append(f"Duplicate show id '{m['id']}'")
+            seen.add(m.get("id"))
+            if m.get("start") not in ("", None) and not is_valid_time(m["start"]):
+                errors.append(f"Show {label} has an invalid start '{m['start']}' (use HH:MM, 24-hour)")
+
+    return errors
+
+
 def solve(data):
     rules = data["rules"]
     servers = data["servers"]
@@ -167,9 +278,31 @@ def solve(data):
     }
 
 
+def fail(message):
+    """Report a problem the app can show to the user, then exit with an error code.
+
+    Electron's runSolver treats a non-zero exit as a failure and uses stderr as the
+    error message, so this message is what the manager sees. No traceback.
+    """
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
 def main():
-    data = json.load(sys.stdin)
-    result = solve(data)
+    try:
+        data = json.load(sys.stdin)
+    except json.JSONDecodeError:
+        fail("The schedule data sent to the solver is not valid JSON")
+
+    errors = validate_input(data)
+    if errors:
+        fail("Can't build the schedule:\n- " + "\n- ".join(errors))
+
+    try:
+        result = solve(data)
+    except Exception as e:  # a bug, not bad input: keep the message short for the UI
+        fail(f"The scheduler hit an unexpected error: {e}")
+
     json.dump(result, sys.stdout, indent=2)
 
 

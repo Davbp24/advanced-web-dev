@@ -150,3 +150,32 @@ describe('solver', () => {
     expect(warned.sort()).toEqual(uncovered.sort())
   })
 })
+
+describe('solver input validation', () => {
+  // Each case breaks the sample input in one way and checks the solver
+  // refuses with a readable message instead of crashing with a traceback.
+  const cases = [
+    ['missing date', (d) => delete d.date, "Missing 'date'"],
+    ['bad date format', (d) => (d.date = '10/30/2026'), 'Date must be YYYY-MM-DD'],
+    ['missing rule', (d) => delete d.rules.min_shows_per_server, "Missing rule 'min_shows_per_server'"],
+    ['min servers above max', (d) => (d.rules.max_servers_per_show = 0), "can't be more than max_servers_per_show"],
+    ['no servers', (d) => (d.servers = []), 'No servers to schedule'],
+    ['no shows', (d) => (d.shows = []), 'No shows to schedule'],
+    ['12-hour time', (d) => (d.servers[1].shift_end = '7:00pm'), "invalid shift_end '7:00pm'"],
+    ['shift ends before it starts', (d) => (d.servers[1].shift_end = '11:00'), 'ends (11:00) before it starts (12:00)'],
+    ['duplicate server id', (d) => (d.servers[2].id = 's1'), "Duplicate server id 's1'"],
+    ['show missing start', (d) => delete d.shows[0].start, "is missing 'start'"],
+    ['impossible show time', (d) => (d.shows[0].start = '25:00'), "invalid start '25:00'"]
+  ]
+
+  test.each(cases)('%s', { timeout: 30_000 }, async (_name, breakInput, expectedMessage) => {
+    const input = await loadInput('sample_input.json')
+    breakInput(input)
+    const res = await runSolver(input, solverOptions())
+
+    expect(res.ok).toBe(false)
+    expect(res.error).toContain("Can't build the schedule")
+    expect(res.error).toContain(expectedMessage)
+    expect(res.error).not.toContain('Traceback')
+  })
+})
