@@ -15,7 +15,7 @@ function Management() {
         <h1 id="management-title">Scheduler Portal</h1>
       </div>
       <div className="management-actions">
-        <button id="schedule-btn" type="button on" onClick={() => navigate('/schedule')}>Manage Schedule</button>
+        <button id="schedule-btn" type="button" onClick={() => navigate('/schedule')}>Manage Schedule</button>
         <button id="employee-btn" type="button" onClick={() => navigate('/employees')}>Manage Employees</button>
       </div>
     </main>
