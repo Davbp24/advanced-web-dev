@@ -1,7 +1,7 @@
 import './assets/globals.css';
 import './assets/employees.css';
 import { useState } from 'react';
-import AddEmployeeModal from './components/AddEmployeeModal.jsx';
+import EmployeeModal from './components/EmployeeModal.jsx';
 import { useNavigate } from 'react-router-dom';
 
 // Temporary sample data while the database is unavailable.
@@ -15,7 +15,30 @@ const employees = [
 
 function Employees() {
   const navigate = useNavigate();
-  const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
+  const [employeeModalOpen, setEmployeeModalOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [mode, setMode] = useState(''); // 'create', 'edit'
+  
+
+  const onCreateModal = () => {
+    setSelectedEmployee(null);
+    setEmployeeModalOpen(true);
+    setMode('create');
+  }
+
+  const onEditModal = (employee) => {
+    setSelectedEmployee(employee);
+    setEmployeeModalOpen(true);
+    setMode('edit');
+  }
+
+  const onCloseModal = () => {
+    setEmployeeModalOpen(false);
+    setMode(''); 
+  }
+
+
+
   // const [employees, setEmployees] = useState([]);
   // const [loading, setLoading] = useState(true);
   // const [error, setError] = useState('');
@@ -49,7 +72,7 @@ function Employees() {
           <button
             className="employee-button employee-create-button"
             type="button"
-            onClick={() => setIsAddEmployeeOpen(true)}
+            onClick={() => onCreateModal()}
           >
             Create Employee
           </button>
@@ -76,6 +99,7 @@ function Employees() {
                         className="employee-button employee-edit-button"
                         type="button"
                         aria-label={`Edit ${employee.employee_name}`}
+                        onClick={() => onEditModal(employee)}
                       >
                         Edit
                       </button>
@@ -95,9 +119,12 @@ function Employees() {
         </div>
       </section>
     </main>
-    {isAddEmployeeOpen && <AddEmployeeModal onClose={() => setIsAddEmployeeOpen(false)} />}
-
-
+    {employeeModalOpen && 
+      <EmployeeModal 
+        mode={mode} 
+        employee={selectedEmployee} 
+        onClose={() => onCloseModal()} 
+      />}
     </>
   )
 }

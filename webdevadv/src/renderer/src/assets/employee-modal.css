@@ -1,0 +1,55 @@
+.item {
+  display: grid;
+  gap: 6px;
+}
+
+.item label {
+  font-weight: 600;
+}
+
+.item input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.cancel-button {
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: #334155;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.cancel-button:hover:not(:disabled) {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.cancel-button:active:not(:disabled) {
+  background-color: #e2e8f0;
+  border-color: #64748b;
+}
+
+.cancel-button:focus-visible {
+  outline: 3px solid #64748b;
+  outline-offset: 3px;
+}
+
+.cancel-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cancel-button {
+    transition: none;
+  }
+}
