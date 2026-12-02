@@ -115,6 +115,14 @@ function Schedule() {
         setSavedSchedules(result.schedules);
     };
 
+    async function handleDownloadPdf(id) {
+        setError('');
+        const result = await window.api.downloadSchedulePdf(id);
+        if (!result.ok && !result.canceled) {
+            setError(result.error || 'Failed to download PDF');
+        }
+    }
+
 
     
     return (
@@ -129,31 +137,31 @@ function Schedule() {
     <div className='add-schedule-employees-section'>
         <div className='schedule-card schedule-column'>
             <h2>Add Schedule</h2>
-            
-                <div className='file-date-section'>
-                    <button className='schedule-button' type="button" onClick={handlePickExcel}>
-                        Choose File
-                    </button>
-                    <input className='schedule-input' value={date} type="date" onChange={(e) => setDate(e.target.value)} />
-                </div>
 
-                <p className='schedule-status'>{shows.length > 0 ? `${shows.length} shows loaded` : `No file selected`}</p>
-            
-                {error && <p className='error-message'>{error}</p>}
-        
-                {isLoading ? <p className='schedule-status'>Loading Employees... </p> : '' }
-                {!isLoading && employees.length == 0 ? <p className='schedule-status'> No employees exist yet</p> : ''}
+            <div className='file-date-section'>
+                <button className='schedule-button' type="button" onClick={handlePickExcel}>
+                    Choose File
+                </button>
+                <input className='schedule-input' value={date} type="date" onChange={(e) => setDate(e.target.value)} />
+            </div>
+
+            <p className='schedule-status'>{shows.length > 0 ? `${shows.length} shows loaded` : `No file selected`}</p>
+
+            {error && <p className='error-message'>{error}</p>}
+
+            {isLoading ? <p className='schedule-status'>Loading Employees... </p> : '' }
+            {!isLoading && employees.length == 0 ? <p className='schedule-status'> No employees exist yet</p> : ''}
         </div>
 
         <div className='schedule-card schedule-column'>
             <h2>Employees</h2>
-        
+
             <div className='employees-list'>
                 {employees.map((employee) => (
                     <div className='employee-row' key={employee.id}>
                         <div className='employee-name'>
                             {employee.employee_name}
-                        </div> 
+                        </div>
                         <div className='employee-shifts'>
                             <label className='shift-label'>
                                 Start Shift
@@ -183,20 +191,37 @@ function Schedule() {
                 type="button"
                 onClick={handleGenerateSchedule}
                 disabled={generating}
-            > 
-                {generating ? 'Generating...' : 'Generate Schedule'} 
+            >
+                {generating ? 'Generating...' : 'Generate Schedule'}
             </button>
         </div>
-
-        
-
-        
     </div>
 
     <div className='schedule-card'>
         <h2>View Schedules</h2>
 
-
+        {savedSchedules.length == 0 ? (
+            <p className='schedule-status'>No saved schedules yet</p>
+        ) : (
+            <div className='schedule-carousel'>
+                {savedSchedules.map((schedule) => (
+                    <button
+                        key={schedule.id}
+                        type="button"
+                        className='saved-schedule-card'
+                        disabled={!schedule.hasPdf}
+                        onClick={() => handleDownloadPdf(schedule.id)}
+                    >
+                        <span className='saved-schedule-date'>
+                            {schedule.schedule?.date || schedule.date || `Schedule #${schedule.id}`}
+                        </span>
+                        <span className='saved-schedule-action'>
+                            {schedule.hasPdf ? 'Download PDF' : 'No PDF'}
+                        </span>
+                    </button>
+                ))}
+            </div>
+        )}
     </div>
 
 </div>

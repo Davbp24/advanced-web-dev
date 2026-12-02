@@ -161,7 +161,7 @@ export function createHandlers({
           date: row.date,
           schedule: JSON.parse(row.schedule),
           hasPdf: withPdf.has(row.id)
-        }))
+        })) 
         return { ok: true, schedules }
       } catch (err) {
         return fail(err)
