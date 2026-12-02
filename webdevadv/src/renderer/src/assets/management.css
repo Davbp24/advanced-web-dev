@@ -47,7 +47,7 @@
   position: absolute;
   top: 20px;
   right: 20px;
-  z-index: 100;
+  z-index: var(--z-back-btn);
   padding: 10px 18px;
   font: inherit;
   font-weight: 600;
