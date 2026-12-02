@@ -12,6 +12,7 @@ function Employees() {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
 
   const onCreateModal = () => {
     setSelectedEmployee(null);
@@ -59,6 +60,27 @@ function Employees() {
     )).sort((a, b) => a.employee_name.localeCompare(b.employee_name)));
   }
 
+  const onEmployeeDeleted = async (employee) => {
+    if (deletingId !== null) return;
+    setError('');
+    setDeletingId(employee.id);
+    try {
+      if (!window.api?.deleteEmployee) {
+        throw new Error('Employee API unavailable. Open this page in the Electron app.');
+      }
+      const result = await window.api.deleteEmployee(employee);
+      if (!result.ok) throw new Error(result.error || 'Unable to delete employee');
+
+      setEmployees((current) =>
+        current.filter((item) => item.id !== employee.id)
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete employee');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <>
      <button className='sign-out-button' onClick={() => navigate('/management')}>
@@ -104,6 +126,7 @@ function Employees() {
                         className="employee-button employee-edit-button"
                         type="button"
                         aria-label={`Edit ${employee.employee_name}`}
+                        disabled={deletingId !== null}
                         onClick={() => onEditModal(employee)}
                       >
                         Edit
@@ -112,8 +135,10 @@ function Employees() {
                         className="employee-button employee-delete-button"
                         type="button"
                         aria-label={`Delete ${employee.employee_name}`}
+                        disabled={deletingId !== null}
+                        onClick={() => onEmployeeDeleted(employee)}
                       >
-                        Delete
+                        {deletingId === employee.id ? 'Deleting…' : 'Delete'}
                       </button>
                     </div>
                   </td>
