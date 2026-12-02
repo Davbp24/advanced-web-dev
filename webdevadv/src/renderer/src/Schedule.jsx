@@ -195,6 +195,8 @@ function Schedule() {
 
     <div className='schedule-card'>
         <h2>View Schedules</h2>
+
+
     </div>
 
 </div>
