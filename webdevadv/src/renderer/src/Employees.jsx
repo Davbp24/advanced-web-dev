@@ -9,7 +9,9 @@ function Employees() {
   const [employeeModalOpen, setEmployeeModalOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [mode, setMode] = useState(''); // 'create', 'edit'
-  
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const onCreateModal = () => {
     setSelectedEmployee(null);
@@ -27,12 +29,6 @@ function Employees() {
     setEmployeeModalOpen(false);
     setMode(''); 
   }
-
-
-
-  const [employees, setEmployees] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     let canceled = false;
@@ -55,6 +51,13 @@ function Employees() {
   const onEmployeeCreated = (employee) => {
     setEmployees((current) => [...current, employee].sort((a, b) => a.employee_name.localeCompare(b.employee_name)));
   };
+
+  // updates the employee object, then sorts the table
+  const onEmployeeEdited = (employee) => {
+    setEmployees((current) => current.map((item) => (
+      item.id === employee.id ? { ...item, employee_name: employee.employee_name, occupation: employee.occupation } : item
+    )).sort((a, b) => a.employee_name.localeCompare(b.employee_name)));
+  }
 
   return (
     <>
@@ -126,6 +129,7 @@ function Employees() {
         mode={mode} 
         employee={selectedEmployee} 
         onCreated={onEmployeeCreated}
+        onEdited={onEmployeeEdited}
         onClose={() => onCloseModal()} 
       />}
     </>
