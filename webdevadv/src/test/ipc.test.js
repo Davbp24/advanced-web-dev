@@ -4,9 +4,13 @@ import { CHANNELS, createHandlers, registerIpcHandlers } from '../main/ipc.js'
 // Fake versions of the real pieces, so these tests run without Electron or SQLite.
 function fakeDeps(overrides = {}) {
   const saved = []
+  const pdfs = new Map()
+  const written = []
   const rows = [{ id: 1, employee_name: 'Alex', occupation: 'Server' }]
   return {
     saved,
+    pdfs,
+    written,
     deps: {
       employees: {
         addEmployee: (name, occupation) => {
@@ -18,7 +22,13 @@ function fakeDeps(overrides = {}) {
       },
       pickFile: async () => '/fake/MovieData.xlsx',
       parseFile: () => ({ shows: [{ id: 'm1', title: 'Movie 1', start: '12:30', auditorium: 1 }] }),
-      saveSchedule: (json) => saved.push(json),
+      saveSchedule: (json) => saved.push(json), // push returns the new length = the new id
+      printToPdf: async (html) => Buffer.from(`PDF of ${html.length} chars`),
+      savePdf: (id, pdf) => pdfs.set(id, pdf),
+      loadPdf: (id) => (pdfs.has(id) ? { pdf: pdfs.get(id), schedule: saved[id - 1] } : null),
+      pdfIds: () => new Set(pdfs.keys()),
+      pickSavePath: async (name) => `/Users/me/Desktop/${name}`,
+      writeFile: async (path, data) => written.push({ path, data }),
       loadSchedules: () => saved.map((schedule, i) => ({ id: i + 1, date: '2026-11-28', schedule })).reverse(),
       solve: async (input) => ({ ok: true, schedule: { date: input.date, status: 'OPTIMAL', assignments: [], warnings: [] } }),
       ...overrides
@@ -92,30 +102,83 @@ describe('spreadsheet', () => {
   })
 })
 
+// A saved schedule as the app stores it: solver output + shows + sheetTitle.
+const savedSchedule = {
+  date: '2026-10-22',
+  status: 'OPTIMAL',
+  sheetTitle: 'ROCKET SHEET COMPANY',
+  shows: [{ id: 'm1', title: 'Verity', start: '12:40', end: '14:33', auditorium: 8, rating: 'R' }],
+  assignments: [{ server_id: 's1', name: 'Maya', shows: [{ show_id: 'm1', title: 'Verity', start: '12:40' }] }],
+  warnings: []
+}
+
 describe('schedules', () => {
-  test('saves the schedule as JSON text', () => {
-    const { deps, saved } = fakeDeps()
-    const schedule = [{ server_id: 's1', shows: ['m1'] }]
-    expect(createHandlers(deps).saveSchedule(schedule)).toEqual({ ok: true })
-    expect(JSON.parse(saved[0])).toEqual(schedule)
+  test('saves the schedule as JSON text and stores its PDF', async () => {
+    const { deps, saved, pdfs } = fakeDeps()
+    expect(await createHandlers(deps).saveSchedule(savedSchedule)).toEqual({ ok: true, id: 1, pdf: true })
+    expect(JSON.parse(saved[0])).toEqual(savedSchedule)
+    expect(pdfs.has(1)).toBe(true)
   })
 
-  test('refuses to save nothing', () => {
+  test('the stored PDF is made from the schedule rows (sheet title, servers)', async () => {
+    let printed
+    const { deps } = fakeDeps({ printToPdf: async (html) => ((printed = html), Buffer.from('pdf')) })
+    await createHandlers(deps).saveSchedule(savedSchedule)
+    expect(printed).toContain('ROCKET SHEET COMPANY')
+    expect(printed).toContain('<td>Maya</td>')
+  })
+
+  test('keeps the schedule saved when the PDF fails, and says why', async () => {
+    const { deps, saved, pdfs } = fakeDeps({
+      printToPdf: async () => {
+        throw new Error('printToPDF failed')
+      }
+    })
+    expect(await createHandlers(deps).saveSchedule(savedSchedule)).toEqual({
+      ok: true,
+      id: 1,
+      pdf: false,
+      pdfError: 'printToPDF failed'
+    })
+    expect(saved).toHaveLength(1)
+    expect(pdfs.size).toBe(0)
+  })
+
+  test('a schedule without its show list is saved, with a clear PDF error', async () => {
     const { deps } = fakeDeps()
-    expect(createHandlers(deps).saveSchedule(undefined)).toEqual({
+    const result = await createHandlers(deps).saveSchedule({ date: '2026-10-22', assignments: [] })
+    expect(result.ok).toBe(true)
+    expect(result.pdf).toBe(false)
+    expect(result.pdfError).toContain('no show list')
+  })
+
+  test('refuses to save nothing', async () => {
+    const { deps } = fakeDeps()
+    expect(await createHandlers(deps).saveSchedule(undefined)).toEqual({
       ok: false,
       error: 'No schedule to save'
     })
   })
 
-  test('returns saved schedules newest first, parsed back from JSON', () => {
+  test('returns saved schedules newest first, parsed back from JSON', async () => {
     const { deps } = fakeDeps()
     const handlers = createHandlers(deps)
-    handlers.saveSchedule([{ server_id: 's1' }])
-    handlers.saveSchedule([{ server_id: 's2' }])
+    await handlers.saveSchedule([{ server_id: 's1' }])
+    await handlers.saveSchedule([{ server_id: 's2' }])
     const result = handlers.getSchedules()
     expect(result.ok).toBe(true)
     expect(result.schedules.map((s) => s.schedule[0].server_id)).toEqual(['s2', 's1'])
+  })
+
+  test('says which saved schedules have a PDF', async () => {
+    const { deps } = fakeDeps()
+    const handlers = createHandlers(deps)
+    await handlers.saveSchedule({ date: '2026-10-21', assignments: [] }) // no show list -> no PDF
+    await handlers.saveSchedule(savedSchedule)
+    expect(handlers.getSchedules().schedules.map((s) => [s.id, s.hasPdf])).toEqual([
+      [2, true],
+      [1, false]
+    ])
   })
 
   test('returns an error if reading schedules fails', () => {
@@ -156,6 +219,25 @@ describe('generate schedule', () => {
     expect(sentToSolver.rules.min_shows_per_server).toBe(4)
   })
 
+  test('keeps the shows and the sheet title with the schedule (for the PDF)', async () => {
+    const { deps } = fakeDeps({
+      parseFile: () => ({ shows: request.shows, title: 'ROCKET SHEET COMPANY' })
+    })
+    const handlers = createHandlers(deps)
+    await handlers.openSpreadsheet()
+    const result = await handlers.generateSchedule(request)
+
+    expect(result.schedule.shows).toEqual(request.shows)
+    expect(result.schedule.sheetTitle).toBe('ROCKET SHEET COMPANY')
+  })
+
+  test('sheet title is empty when no sheet was opened', async () => {
+    const { deps } = fakeDeps()
+    const result = await createHandlers(deps).generateSchedule(request)
+
+    expect(result.schedule.sheetTitle).toBe('')
+  })
+
   test('does not call the solver when the request is incomplete', async () => {
     const solve = vi.fn()
     const { deps } = fakeDeps({ solve })
@@ -183,6 +265,52 @@ describe('generate schedule', () => {
       ok: false,
       error: 'spawn failed'
     })
+  })
+})
+
+describe('download schedule PDF', () => {
+  async function savedWithPdf(overrides) {
+    const fake = fakeDeps(overrides)
+    const handlers = createHandlers(fake.deps)
+    await handlers.saveSchedule(savedSchedule)
+    return { ...fake, handlers }
+  }
+
+  test('writes the stored PDF where the user picks, named after the schedule date', async () => {
+    const { handlers, written, pdfs } = await savedWithPdf()
+    expect(await handlers.downloadSchedulePdf(1)).toEqual({
+      ok: true,
+      path: '/Users/me/Desktop/Server Schedule 2026-10-22.pdf'
+    })
+    expect(written[0].data.equals(pdfs.get(1))).toBe(true)
+  })
+
+  test('closing the save window is a cancel, not an error', async () => {
+    const { handlers, written } = await savedWithPdf({ pickSavePath: async () => null })
+    expect(await handlers.downloadSchedulePdf(1)).toEqual({ ok: false, canceled: true })
+    expect(written).toHaveLength(0)
+  })
+
+  test('a schedule with no stored PDF gets a clear message', async () => {
+    const { handlers } = await savedWithPdf()
+    expect(await handlers.downloadSchedulePdf(99)).toEqual({
+      ok: false,
+      error: 'This schedule has no PDF. Generate it again to make one.'
+    })
+  })
+
+  test('a folder that can’t be written to returns the error', async () => {
+    const { handlers } = await savedWithPdf({
+      writeFile: async () => {
+        throw new Error('EACCES: permission denied')
+      }
+    })
+    expect(await handlers.downloadSchedulePdf(1)).toEqual({ ok: false, error: 'EACCES: permission denied' })
+  })
+
+  test('accepts the id as a string too (from the page)', async () => {
+    const { handlers } = await savedWithPdf()
+    expect((await handlers.downloadSchedulePdf('1')).ok).toBe(true)
   })
 })
 
