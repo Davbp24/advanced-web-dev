@@ -9,4 +9,8 @@
   --blue-hover: #1e40af;
   --blue-active: #1e3a8a;
   --blue-focus: #2563eb;
+  
+  /* z-index */
+  --z-modal: 500;
+  --z-back-btn: 10;
 }

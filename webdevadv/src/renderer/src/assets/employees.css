@@ -114,15 +114,15 @@ Buttons
   color: white;
 }
 
-.employee-create-button:hover,
-.employee-edit-button:hover {
+.employee-create-button:hover:not(:disabled),
+.employee-edit-button:hover:not(:disabled) {
   background: var(--blue-hover);
   border-color: var(--blue-hover);
   color: white;
 }
 
-.employee-create-button:active,
-.employee-edit-button:active {
+.employee-create-button:active:not(:disabled),
+.employee-edit-button:active:not(:disabled) {
   background: var(--blue-active);
   border-color: var(--blue-active);
   color: white;
@@ -133,18 +133,23 @@ Buttons
   border-color: #fecaca;
 }
 
-.employee-delete-button:hover {
+.employee-delete-button:hover:not(:disabled) {
   background: #fef2f2;
   border-color: #b91c1c;
 }
 
-.employee-delete-button:active {
+.employee-delete-button:active:not(:disabled) {
   background: #fee2e2;
 }
 
 .employee-button:focus-visible {
   outline: 3px solid var(--blue-focus);
   outline-offset: 3px;
+}
+
+.employee-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 @media (prefers-reduced-motion: reduce) {

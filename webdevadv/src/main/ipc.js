@@ -10,6 +10,8 @@
 export const CHANNELS = {
   addEmployee: 'employees:add',
   getEmployees: 'employees:getAll',
+  editEmployee: 'employees:edit',
+  deleteEmployee: 'employees:delete',
   openSpreadsheet: 'spreadsheet:open',
   saveSchedule: 'schedules:save',
   getSchedules: 'schedules:getAll',
@@ -71,6 +73,26 @@ export function createHandlers({
     getEmployees() {
       try {
         return { ok: true, employees: employees.retrieveAllEmployees() }
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
+    editEmployee(employee) {
+      try {
+        const result = employees.editEmployee(employee?.id, employee?.name, employee?.occupation)
+        if (!result.changes) throw new Error('Employee not found')
+        return { ok: true, id: employee.id }
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
+    deleteEmployee(employee) {
+      try {
+        const result = employees.deleteEmployee(employee?.id)
+        if (!result.changes) throw new Error('Employee not found')
+        return { ok: true, id: employee.id }
       } catch (err) {
         return fail(err)
       }
@@ -175,6 +197,8 @@ export function registerIpcHandlers(ipcMain, deps) {
   const handlers = createHandlers(deps)
   ipcMain.handle(CHANNELS.addEmployee, (_, employee) => handlers.addEmployee(employee))
   ipcMain.handle(CHANNELS.getEmployees, () => handlers.getEmployees())
+  ipcMain.handle(CHANNELS.editEmployee, (_, employee) => handlers.editEmployee(employee))
+  ipcMain.handle(CHANNELS.deleteEmployee, (_, employee) => handlers.deleteEmployee(employee))
   ipcMain.handle(CHANNELS.openSpreadsheet, () => handlers.openSpreadsheet())
   ipcMain.handle(CHANNELS.saveSchedule, (_, schedule) => handlers.saveSchedule(schedule))
   ipcMain.handle(CHANNELS.getSchedules, () => handlers.getSchedules())
