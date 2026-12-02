@@ -1,6 +1,7 @@
 import './assets/globals.css';
 import './assets/employees.css';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import AddEmployeeModal from './components/AddEmployeeModal.jsx';
 import { useNavigate } from 'react-router-dom';
 
 // Temporary sample data while the database is unavailable.
@@ -14,6 +15,7 @@ const employees = [
 
 function Employees() {
   const navigate = useNavigate();
+  const [isAddEmployeeOpen, setIsAddEmployeeOpen] = useState(false);
   // const [employees, setEmployees] = useState([]);
   // const [loading, setLoading] = useState(true);
   // const [error, setError] = useState('');
@@ -44,7 +46,11 @@ function Employees() {
       <section className="employees-panel" aria-labelledby="employees-title">
         <h1 id="employees-title">Employees</h1>
         <div className="employees-toolbar">
-          <button className="employee-button employee-create-button" type="button">
+          <button
+            className="employee-button employee-create-button"
+            type="button"
+            onClick={() => setIsAddEmployeeOpen(true)}
+          >
             Create Employee
           </button>
         </div>
@@ -89,6 +95,7 @@ function Employees() {
         </div>
       </section>
     </main>
+    {isAddEmployeeOpen && <AddEmployeeModal onClose={() => setIsAddEmployeeOpen(false)} />}
 
 
     </>

@@ -1,0 +1,17 @@
+.item {
+  display: grid;
+  gap: 6px;
+}
+
+.item label {
+  font-weight: 600;
+}
+
+.item input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  font: inherit;
+}
