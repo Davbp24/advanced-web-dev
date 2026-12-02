@@ -1,0 +1,154 @@
+.schedule-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 72px 32px 48px;
+}
+
+.add-schedule-employees-section {
+  display: flex;
+  flex-direction: row;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.schedule-card {
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  padding: 24px;
+  background-color: #ffffff;
+}
+
+.schedule-card h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.schedule-column {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-date-section {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.schedule-input {
+  padding: 8px 12px;
+  border: 1px solid #dbe3ef;
+  border-radius: 6px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  background-color: #ffffff;
+}
+
+.schedule-input:focus-visible {
+  outline: 3px solid var(--blue-focus);
+  outline-offset: 2px;
+}
+
+.schedule-status {
+  color: #475569;
+  font-size: 0.95rem;
+  margin-top: 8px;
+}
+
+/*
+employees row section
+*/
+.employees-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.employee-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #dbe3ef;
+}
+
+.employee-row:last-child {
+  border-bottom: none;
+}
+
+.employee-name {
+  font-weight: 600;
+}
+
+.employee-shifts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.shift-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+/*
+button section
+*/
+.schedule-button {
+  padding: 8px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--blue-accent);
+  background-color: #ffffff;
+  border: 1px solid var(--blue-accent);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.schedule-button:hover:not(:disabled) {
+  background-color: var(--blue-hover);
+  border-color: var(--blue-hover);
+  color: #ffffff;
+}
+
+.schedule-button:active:not(:disabled) {
+  background-color: var(--blue-active);
+  border-color: var(--blue-active);
+  color: #ffffff;
+}
+
+.schedule-button:focus-visible {
+  outline: 3px solid var(--blue-focus);
+  outline-offset: 3px;
+}
+
+.schedule-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.schedule-button-primary {
+  margin-top: 16px;
+  background-color: var(--blue-accent);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-button {
+    transition: none;
+  }
+}

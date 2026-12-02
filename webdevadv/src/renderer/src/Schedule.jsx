@@ -1,6 +1,7 @@
 import './assets/globals.css';
 import './assets/management.css';
 import './assets/error.css';
+import './assets/schedule.css';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
@@ -123,56 +124,80 @@ function Schedule() {
         Back
     </button>
 
-    <div>
-        <h2>Add Schedule</h2>
+<div className='schedule-boxes'>
 
-        <button type="button" onClick={handlePickExcel}>
-            Choose File
-        </button>
-        <input value={date} type="date" onChange={(e) => setDate(e.target.value)} />
-        <p>{shows.length > 0 ? `${shows.length} shows loaded` : `No file selected`}</p>
+    <div className='add-schedule-employees-section'>
+        <div className='schedule-card schedule-column'>
+            <h2>Add Schedule</h2>
+            
+                <div className='file-date-section'>
+                    <button className='schedule-button' type="button" onClick={handlePickExcel}>
+                        Choose File
+                    </button>
+                    <input className='schedule-input' value={date} type="date" onChange={(e) => setDate(e.target.value)} />
+                </div>
 
-        {error && <p className='error-message'>{error}</p>}
-
-        {isLoading ? <p>Loading Employees... </p> : '' }
-        {!isLoading && employees.length == 0 ? <p> No employees exist yet</p> : ''}
-
-        <div>
-            <h2>Employees</h2>
+                <p className='schedule-status'>{shows.length > 0 ? `${shows.length} shows loaded` : `No file selected`}</p>
+            
+                {error && <p className='error-message'>{error}</p>}
         
-            {employees.map((employee) => (
-                <div key={employee.id}>
-                    <div>
-                    {employee.employee_name}
-                    </div> 
-                        <div>
-                        <label>
-                            Start Shift
-                            <input type="time" value={selectedShifts[employee.id]?.start ?? ''}
-                            onChange={(e) => updateShiftTime(employee.id, 'start', e.target.value)} />
-                        </label>
-                        <label>
-                            End Shift
-                         <input type="time" value={selectedShifts[employee.id]?.end ?? ''}
-                            onChange={(e) => updateShiftTime(employee.id, 'end', e.target.value)} />
-                        </label>
-                        
-                        </div>
-                    </div>
-
-            ))}
-
+                {isLoading ? <p className='schedule-status'>Loading Employees... </p> : '' }
+                {!isLoading && employees.length == 0 ? <p className='schedule-status'> No employees exist yet</p> : ''}
         </div>
 
-        <button type="button" onClick={handleGenerateSchedule} disabled={generating}> 
-            {generating ? 'Generating...' : 'Generate Schedule'} 
-        </button>
+        <div className='schedule-card schedule-column'>
+            <h2>Employees</h2>
+        
+            <div className='employees-list'>
+                {employees.map((employee) => (
+                    <div className='employee-row' key={employee.id}>
+                        <div className='employee-name'>
+                            {employee.employee_name}
+                        </div> 
+                        <div className='employee-shifts'>
+                            <label className='shift-label'>
+                                Start Shift
+                                <input
+                                    className='schedule-input'
+                                    type="time"
+                                    value={selectedShifts[employee.id]?.start ?? ''}
+                                    onChange={(e) => updateShiftTime(employee.id, 'start', e.target.value)}
+                                />
+                            </label>
+                            <label className='shift-label'>
+                                End Shift
+                                <input
+                                    className='schedule-input'
+                                    type="time"
+                                    value={selectedShifts[employee.id]?.end ?? ''}
+                                    onChange={(e) => updateShiftTime(employee.id, 'end', e.target.value)}
+                                />
+                            </label>
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            <button
+                className='schedule-button schedule-button-primary'
+                type="button"
+                onClick={handleGenerateSchedule}
+                disabled={generating}
+            > 
+                {generating ? 'Generating...' : 'Generate Schedule'} 
+            </button>
+        </div>
+
+        
+
         
     </div>
 
-    <div>
+    <div className='schedule-card'>
         <h2>View Schedules</h2>
     </div>
+
+</div>
 
 </>
   )
