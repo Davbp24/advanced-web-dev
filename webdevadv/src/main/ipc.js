@@ -15,10 +15,12 @@ export const CHANNELS = {
   openSpreadsheet: 'spreadsheet:open',
   saveSchedule: 'schedules:save',
   getSchedules: 'schedules:getAll',
-  generateSchedule: 'schedules:generate'
+  generateSchedule: 'schedules:generate',
+  downloadSchedulePdf: 'schedules:downloadPdf'
 }
 
 import { buildSolverInput } from './schedule.js'
+import { scheduleToHtml } from './schedulePdf.js'
 
 const SPREADSHEET_FILTERS = [{ name: 'Spreadsheets', extensions: ['xlsx', 'xls', 'csv'] }]
 
@@ -30,11 +32,34 @@ function fail(err) {
 // Electron so the logic can be unit tested with fakes.
 //   employees:     { addEmployee(name, occupation), retrieveAllEmployees() } (employee/empDBLogic.js)
 //   pickFile:      async () => file path, or null if the user cancels
-//   parseFile:     (path) => { shows: [...] }
-//   saveSchedule:  (scheduleJsonString) => void
+//   parseFile:     (path) => { shows: [...], title } (title = the sheet's title line, '' if none)
+//   saveSchedule:  (scheduleJsonString) => new schedule id
+//   printToPdf:    async (html) => PDF Buffer (hidden window, index.js)
+//   savePdf:       (scheduleId, pdfBuffer) => void (stored as a BLOB)
+//   loadPdf:       (scheduleId) => { pdf: Buffer, schedule: JSON text } or null
+//   pdfIds:        () => Set of schedule ids that have a stored PDF
+//   pickSavePath:  async (defaultName) => file path, or null if the user cancels
+//   writeFile:     async (path, buffer) => void
 //   loadSchedules: () => [{ id, date, schedule: JSON text }]
 //   solve:         async (solverInput) => { ok, schedule } or { ok: false, error } (main/solver.js)
-export function createHandlers({ employees, pickFile, parseFile, saveSchedule, loadSchedules, solve }) {
+export function createHandlers({
+  employees,
+  pickFile,
+  parseFile,
+  saveSchedule,
+  loadSchedules,
+  solve,
+  printToPdf,
+  savePdf,
+  loadPdf,
+  pdfIds,
+  pickSavePath,
+  writeFile
+}) {
+  // The title line of the last sheet opened. The page only sends the shows to
+  // generateSchedule, so the title is remembered here for the printed schedule.
+  let lastSheetTitle = ''
+
   return {
     addEmployee(employee) {
       try {
@@ -77,20 +102,33 @@ export function createHandlers({ employees, pickFile, parseFile, saveSchedule, l
       try {
         const filePath = await pickFile()
         if (!filePath) return { ok: false, canceled: true }
-        const { shows } = parseFile(filePath)
+        const { shows, title } = parseFile(filePath)
+        lastSheetTitle = title ?? ''
         return { ok: true, shows }
       } catch (err) {
         return fail(err)
       }
     },
 
-    saveSchedule(schedule) {
+    // Saves the schedule, then makes its PDF and stores it with it.
+    // The schedule matters more than the PDF: if the PDF step fails, the
+    // schedule stays saved and the result says why ({ ok: true, pdf: false, pdfError }).
+    async saveSchedule(schedule) {
+      let id
       try {
         if (!schedule) throw new Error('No schedule to save')
-        saveSchedule(JSON.stringify(schedule))
-        return { ok: true }
+        id = saveSchedule(JSON.stringify(schedule))
       } catch (err) {
         return fail(err)
+      }
+      try {
+        const pdf = await printToPdf(scheduleToHtml(schedule))
+        savePdf(id, pdf)
+        return { ok: true, id, pdf: true }
+      } catch (err) {
+        const pdfError = err instanceof Error ? err.message : String(err)
+        console.warn(`Schedule ${id} saved, but its PDF could not be made: ${pdfError}`)
+        return { ok: true, id, pdf: false, pdfError }
       }
     },
 
@@ -101,7 +139,14 @@ export function createHandlers({ employees, pickFile, parseFile, saveSchedule, l
       try {
         const built = buildSolverInput(request ?? {})
         if (!built.ok) return built
-        return await solve(built.input)
+        const result = await solve(built.input)
+        // Keep the shows (with end, rating, auditorium) and the sheet title with the
+        // schedule, so the PDF can show them. The solver output only has show ids.
+        if (result?.ok && result.schedule) {
+          result.schedule.shows = built.input.shows
+          result.schedule.sheetTitle = lastSheetTitle
+        }
+        return result
       } catch (err) {
         return fail(err)
       }
@@ -109,12 +154,37 @@ export function createHandlers({ employees, pickFile, parseFile, saveSchedule, l
 
     getSchedules() {
       try {
+        const withPdf = pdfIds()
+        // hasPdf lets View Schedules show or hide its download button
         const schedules = loadSchedules().map((row) => ({
           id: row.id,
           date: row.date,
-          schedule: JSON.parse(row.schedule)
+          schedule: JSON.parse(row.schedule),
+          hasPdf: withPdf.has(row.id)
         }))
         return { ok: true, schedules }
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
+    // For the View Schedules download button: asks where to save the stored
+    // PDF and writes it there. Returns { ok: true, path }, { ok: false, canceled: true }
+    // if the save window is closed, or { ok: false, error }.
+    async downloadSchedulePdf(scheduleId) {
+      try {
+        const stored = loadPdf(Number(scheduleId))
+        if (!stored) {
+          return { ok: false, error: 'This schedule has no PDF. Generate it again to make one.' }
+        }
+        // Name it after the day the schedule is for (inside the saved JSON),
+        // not the day it was saved (the table's date column).
+        const scheduleDate = JSON.parse(stored.schedule)?.date
+        const defaultName = scheduleDate ? `Server Schedule ${scheduleDate}.pdf` : 'Server Schedule.pdf'
+        const filePath = await pickSavePath(defaultName)
+        if (!filePath) return { ok: false, canceled: true }
+        await writeFile(filePath, stored.pdf)
+        return { ok: true, path: filePath }
       } catch (err) {
         return fail(err)
       }
@@ -133,6 +203,9 @@ export function registerIpcHandlers(ipcMain, deps) {
   ipcMain.handle(CHANNELS.saveSchedule, (_, schedule) => handlers.saveSchedule(schedule))
   ipcMain.handle(CHANNELS.getSchedules, () => handlers.getSchedules())
   ipcMain.handle(CHANNELS.generateSchedule, (_, request) => handlers.generateSchedule(request))
+  ipcMain.handle(CHANNELS.downloadSchedulePdf, (_, scheduleId) =>
+    handlers.downloadSchedulePdf(scheduleId)
+  )
   return handlers
 }
 

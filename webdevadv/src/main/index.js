@@ -1,12 +1,21 @@
 import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
 import { runSolver, solverCommand } from './solver'
 import { join } from 'path'
+import { writeFile } from 'fs/promises'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { initializeDatabase, addToTable, readSchedules, db } from '../../database/initialize'
+import {
+  initializeDatabase,
+  addToTable,
+  readSchedules,
+  savePdf,
+  loadPdf,
+  listPdfIds,
+  db
+} from '../../database/initialize'
 import XLSX from 'xlsx'
 import employeeDB from '../../employee/empDBLogic'
-import { parseSheet } from '../../parser/parse'
+import { parseSheet, readSheetTitle } from '../../parser/parse'
 import { registerIpcHandlers, SPREADSHEET_FILTERS } from './ipc'
 
 function createWindow() {
@@ -44,6 +53,18 @@ function createWindow() {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
+// Prints an HTML page to a PDF (Buffer) in a hidden window: Electron's built-in
+// printToPDF, so nothing extra has to be installed. Used for the schedule PDF.
+async function htmlToPdf(html) {
+  const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } })
+  try {
+    await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
+    return await win.webContents.printToPDF({ pageSize: 'Letter', printBackground: true })
+  } finally {
+    win.destroy()
+  }
+}
+
 app.whenReady().then(() => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
@@ -86,8 +107,23 @@ app.whenReady().then(() => {
       })
       return result.canceled ? null : result.filePaths[0]
     },
-    parseFile: (filePath) => parseSheet(XLSX.readFile(filePath, { cellDates: true })),
+    parseFile: (filePath) => {
+      const workbook = XLSX.readFile(filePath, { cellDates: true })
+      return { ...parseSheet(workbook), title: readSheetTitle(workbook) }
+    },
     saveSchedule: (scheduleJson) => addToTable(scheduleJson, db),
+    printToPdf: htmlToPdf,
+    savePdf: (scheduleId, pdf) => savePdf(db, scheduleId, pdf),
+    loadPdf: (scheduleId) => loadPdf(db, scheduleId),
+    pdfIds: () => listPdfIds(db),
+    pickSavePath: async (defaultName) => {
+      const result = await dialog.showSaveDialog({
+        defaultPath: defaultName,
+        filters: [{ name: 'PDF', extensions: ['pdf'] }]
+      })
+      return result.canceled || !result.filePath ? null : result.filePath
+    },
+    writeFile: (filePath, data) => writeFile(filePath, data),
     loadSchedules: () => readSchedules(db),
     solve
   })
