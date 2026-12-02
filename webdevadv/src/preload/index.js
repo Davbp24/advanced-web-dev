@@ -9,6 +9,7 @@ const api = {
   //            getEmployees() -> { ok, employees: [{ id, employee_name, occupation }] }
   addEmployee: (employee) => ipcRenderer.invoke('employees:add', employee),
   getEmployees: () => ipcRenderer.invoke('employees:getAll'),
+  editEmployee: (employee) => ipcRenderer.invoke('employees:edit', employee),
 
   // Opens a file picker and parses the spreadsheet -> { ok, shows } or { ok: false, canceled }
   openSpreadsheet: () => ipcRenderer.invoke('spreadsheet:open'),

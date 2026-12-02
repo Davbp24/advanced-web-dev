@@ -40,24 +40,29 @@ const retrieveAllEmployees = () => {
     return retrieval.all(); //return array of objects or empty array if no employees in table
 }
 
-// can change to use employeeID as editor later 
-const editEmployee = (oldEmployeeName, newEmployeeName) => {
+
+const editEmployee = (employeeID, name, occupation) => {
     if (!db) throw new Error('Database not initialized');
+    if (!Number.isSafeInteger(employeeID) || employeeID <= 0) throw new Error('Invalid employee ID');
+    if (typeof name !== 'string' || typeof occupation !== 'string' || !name.trim() || !occupation.trim()) {
+        throw new Error('Name and occupation are required');
+    }
 
     const statement = db.prepare(`
         UPDATE employeesTable 
-        SET employee_name = ? 
-        WHERE employee_name = ?
+        SET employee_name = ?, occupation = ?
+        WHERE id = ?
     `);
 
     //use run to add values from employee object into statement for it to run
-    const result = statement.run(newEmployeeName, oldEmployeeName);
+    const result = statement.run(name.trim(), occupation.trim(), employeeID);
 
-    return result; //return array of objects or empty array if no employees in table
+    return result; // SQLite update result, including the number of changed rows.
 }
 
 export default {
     addEmployee,
+    editEmployee,
     retrieveEmployee,
     retrieveAllEmployees
 };
