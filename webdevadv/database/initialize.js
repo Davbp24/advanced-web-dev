@@ -14,6 +14,17 @@ const TABLE_SCHEDULE = `
   ) 
 `
 
+// One stored PDF per saved schedule (schedule_id = schedulesTable.id).
+// A separate table, so existing databases don't need changing: it's just created on start.
+const TABLE_PDF_NAME = 'schedulePdfsTable'
+const TABLE_PDF = `
+  CREATE TABLE IF NOT EXISTS ${TABLE_PDF_NAME} (
+    schedule_id INTEGER PRIMARY KEY,
+    pdf         BLOB NOT NULL,
+    created_at  TEXT NOT NULL
+  )
+`
+
 const TABLE_EMP = `
   CREATE TABLE IF NOT EXISTS ${TABLE_EMP_NAME} (
     id       INTEGER PRIMARY KEY,
@@ -107,7 +118,8 @@ function addToTable(scheduleJson, db, tableName = TABLE_NAME) {
     // Format current date as YYYY-MM-DD (matches Python's datetime.date.today())
     const currentDate = new Date().toISOString().split('T')[0]
 
-    stmt.run(currentDate, scheduleJson)
+    // returns the new schedule's id, so its PDF can be linked to it
+    return Number(stmt.run(currentDate, scheduleJson).lastInsertRowid)
   } catch (err) {
     console.error(`Failed to add to ${tableName}. Please try again.`, err)
     throw err
@@ -120,12 +132,38 @@ function readSchedules(db, tableName = TABLE_NAME) {
   return db.prepare(`SELECT id, date, schedule FROM ${tableName} ORDER BY id DESC`).all()
 }
 
+// Stores (or replaces) the PDF for one saved schedule. pdf is a Buffer.
+function savePdf(db, scheduleId, pdf) {
+  db.prepare(
+    `INSERT OR REPLACE INTO ${TABLE_PDF_NAME} (schedule_id, pdf, created_at) VALUES (?, ?, ?)`
+  ).run(scheduleId, pdf, new Date().toISOString())
+}
+
+// The stored PDF plus its schedule JSON (for the file name), or null if there's no PDF.
+function loadPdf(db, scheduleId) {
+  return (
+    db
+      .prepare(
+        `SELECT p.pdf AS pdf, s.schedule AS schedule
+         FROM ${TABLE_PDF_NAME} p JOIN ${TABLE_NAME} s ON s.id = p.schedule_id
+         WHERE p.schedule_id = ?`
+      )
+      .get(scheduleId) ?? null
+  )
+}
+
+// ids of every schedule that has a stored PDF
+function listPdfIds(db) {
+  return new Set(db.prepare(`SELECT schedule_id FROM ${TABLE_PDF_NAME}`).all().map((r) => r.schedule_id))
+}
+
 function initializeDatabase(){
   const dbPath = join(app.getPath('userData'), DATABASE_NAME)
   db = new Database(dbPath)
 
   createTable(db, TABLE_SCHEDULE)
   createTable(db, TABLE_EMP)
+  createTable(db, TABLE_PDF)
 
   return db
 }
@@ -140,5 +178,8 @@ export {
   initializeDatabase,
   addToTable,
   readSchedules,
+  savePdf,
+  loadPdf,
+  listPdfIds,
   db
 }

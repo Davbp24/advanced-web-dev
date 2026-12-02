@@ -11,7 +11,7 @@ import XLSX from 'xlsx'
  */
 const parserUrl = new URL('../../parser/parse.js', import.meta.url)
 const parserSource = readFileSync(parserUrl, 'utf8').replace(/^main\(\);\s*$/m, '')
-const { parseSheet, militaryTime } = runInNewContext(`${parserSource}\n;({ parseSheet, militaryTime });`, {
+const { parseSheet, militaryTime, readSheetTitle } = runInNewContext(`${parserSource}\n;({ parseSheet, militaryTime, readSheetTitle });`, {
   require: createRequire(parserUrl),
   console: { log() {} }
 })
@@ -19,8 +19,9 @@ const { parseSheet, militaryTime } = runInNewContext(`${parserSource}\n;({ parse
 const header = ['Movie', 'Start', 'Auditorium', 'End', 'Rating']
 const firstRow = ['Movie 1', '12:30', 1, '14:00', 'PG']
 const secondRow = ['Movie 2', '13:00', 2, '14:30', 'PG-13']
-const firstShow = { id: 'm1', title: 'Movie 1', start: '12:30', auditorium: 1 }
-const secondShow = { id: 'm2', title: 'Movie 2', start: '13:00', auditorium: 2 }
+// End and Rating are in the header above, so they're kept on each show (for the printed schedule)
+const firstShow = { id: 'm1', title: 'Movie 1', start: '12:30', auditorium: 1, end: '14:00', rating: 'PG' }
+const secondShow = { id: 'm2', title: 'Movie 2', start: '13:00', auditorium: 2, end: '14:30', rating: 'PG-13' }
 
 // each element in `rows` represents a real row in an Excel file, sequentially
 function workbookFromRows(rows) {
@@ -81,7 +82,7 @@ describe('militaryTime', () => {
     // when cellDates = true, time should be an instance of date. Otherwise, it should be a number.
     expect(time instanceof Date).toBe(cellDates)
     expect(parseSheet(loaded)).toEqual({
-      shows: [{ id: 'm1', title: 'Movie 1', start: '13:30', auditorium: 1 }]
+      shows: [{ id: 'm1', title: 'Movie 1', start: '13:30', auditorium: 1, end: '15:00', rating: 'PG' }]
     })
   })
 })
@@ -162,7 +163,7 @@ describe('parseSheet blank rows', () => {
     // the '0' represents a start time at midnight (00:00)
 
     expect(parseSheet(workbook)).toEqual({
-      shows: [{ id: 'm1', title: 'Movie 1', start: '00:00', auditorium: 1 }]
+      shows: [{ id: 'm1', title: 'Movie 1', start: '00:00', auditorium: 1, end: '', rating: '' }]
     })
   })
 
@@ -198,23 +199,78 @@ describe('parseSheet JSON output', () => {
 
     expect(result).toEqual({
       shows: [
-        { id: 'm1', title: 'Movie 1', start: '12:30', auditorium: 1 },
-        { id: 'm2', title: 'Movie 2', start: '13:00', auditorium: 2 },
-        { id: 'm3', title: 'Movie 3', start: '13:45', auditorium: 3 },
-        { id: 'm4', title: 'Movie 4', start: '14:15', auditorium: 4 },
-        { id: 'm5', title: 'Movie 1', start: '15:30', auditorium: 1 },
-        { id: 'm6', title: 'Movie 2', start: '16:00', auditorium: 2 },
-        { id: 'm7', title: 'Movie 3', start: '16:45', auditorium: 3 },
-        { id: 'm8', title: 'Movie 4', start: '17:15', auditorium: 4 },
-        { id: 'm9', title: 'Movie 1', start: '18:30', auditorium: 1 },
-        { id: 'm10', title: 'Movie 2', start: '19:00', auditorium: 2 },
-        { id: 'm11', title: 'Movie 3', start: '19:45', auditorium: 3 },
-        { id: 'm12', title: 'Movie 4', start: '20:15', auditorium: 4 },
-        { id: 'm13', title: 'Movie 1', start: '21:30', auditorium: 1 },
-        { id: 'm14', title: 'Movie 2', start: '22:00', auditorium: 2 },
-        { id: 'm15', title: 'Movie 3', start: '22:30', auditorium: 3 }
+        { id: 'm1', title: 'Movie 1', start: '12:30', auditorium: 1, end: '14:00', rating: 'PG' },
+        { id: 'm2', title: 'Movie 2', start: '13:00', auditorium: 2, end: '14:30', rating: 'PG-13' },
+        { id: 'm3', title: 'Movie 3', start: '13:45', auditorium: 3, end: '15:15', rating: 'PG' },
+        { id: 'm4', title: 'Movie 4', start: '14:15', auditorium: 4, end: '15:45', rating: 'R' },
+        { id: 'm5', title: 'Movie 1', start: '15:30', auditorium: 1, end: '17:00', rating: 'PG' },
+        { id: 'm6', title: 'Movie 2', start: '16:00', auditorium: 2, end: '17:30', rating: 'PG-13' },
+        { id: 'm7', title: 'Movie 3', start: '16:45', auditorium: 3, end: '18:15', rating: 'PG' },
+        { id: 'm8', title: 'Movie 4', start: '17:15', auditorium: 4, end: '18:45', rating: 'R' },
+        { id: 'm9', title: 'Movie 1', start: '18:30', auditorium: 1, end: '20:00', rating: 'PG' },
+        { id: 'm10', title: 'Movie 2', start: '19:00', auditorium: 2, end: '20:30', rating: 'PG-13' },
+        { id: 'm11', title: 'Movie 3', start: '19:45', auditorium: 3, end: '21:15', rating: 'PG' },
+        { id: 'm12', title: 'Movie 4', start: '20:15', auditorium: 4, end: '21:45', rating: 'R' },
+        { id: 'm13', title: 'Movie 1', start: '21:30', auditorium: 1, end: '23:00', rating: 'PG' },
+        { id: 'm14', title: 'Movie 2', start: '22:00', auditorium: 2, end: '23:30', rating: 'PG-13' },
+        { id: 'm15', title: 'Movie 3', start: '22:30', auditorium: 3, end: '00:00', rating: 'PG' }
       ]
     })
     expect(JSON.parse(JSON.stringify(result))).toEqual(result)
+  })
+})
+
+
+describe('optional END and Rating columns', () => {
+  test('sheets without END or Rating parse exactly as before (no extra keys)', () => {
+    const workbook = workbookFromRows([['Movie', 'Start', 'Auditorium'], ['Movie 1', '12:30', 1]])
+
+    expect(parseSheet(workbook)).toEqual({
+      shows: [{ id: 'm1', title: 'Movie 1', start: '12:30', auditorium: 1 }]
+    })
+  })
+
+  test('finds Rating even when it comes after the required columns (theater sheet order)', () => {
+    const workbook = workbookFromRows([
+      ['START', 'END', 'AUD', 'MOVIE', 'Rating'],
+      ['12:30P', '3:15P', 11, 'Spider-Man BND', 'PG13']
+    ])
+
+    expect(parseSheet(workbook)).toEqual({
+      shows: [{ id: 'm1', title: 'Spider-Man BND', start: '12:30', auditorium: 11, end: '15:15', rating: 'PG13' }]
+    })
+  })
+
+  test('stops at an unknown column after the required ones (e.g. a Servers column)', () => {
+    const workbook = workbookFromRows([
+      ['START', 'AUD', 'MOVIE', 'Servers', 'Rating'],
+      ['12:30P', 11, 'Spider-Man BND', '', 'PG13']
+    ])
+
+    expect(parseSheet(workbook).shows[0]).toEqual({ id: 'm1', title: 'Spider-Man BND', start: '12:30', auditorium: 11 })
+  })
+
+  test('an unreadable END becomes blank instead of failing the sheet', () => {
+    const workbook = workbookFromRows([header, ['Movie 1', '12:30', 1, 'late', 'PG']])
+
+    expect(parseSheet(workbook).shows[0].end).toBe('')
+  })
+})
+
+describe('readSheetTitle', () => {
+  test('joins the text above the header row', () => {
+    const workbook = workbookFromRows([['Cinema schedule'], ['Prepared for the weekend'], header, firstRow])
+
+    expect(readSheetTitle(workbook)).toBe('Cinema schedule · Prepared for the weekend')
+  })
+
+  test('skips non-text cells like the date in the title row', () => {
+    const workbook = workbookFromRows([['ROCKET SHEET COMPANY', null, new Date(2026, 9, 22)], header, firstRow])
+
+    expect(readSheetTitle(workbook)).toBe('ROCKET SHEET COMPANY')
+  })
+
+  test('is empty when the header is the first row', () => {
+    expect(readSheetTitle(workbookFromRows([header, firstRow]))).toBe('')
   })
 })

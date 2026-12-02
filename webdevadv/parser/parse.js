@@ -54,12 +54,17 @@ function buildJson(data, startRow, header) {
       col === null || col === undefined || (typeof col === 'string' && col.trim() === '')
     )) continue;
 
-    solverFormat.shows.push({ 
+    const show = {
       id: "m" + (solverFormat.shows.length + 1),
       title: row[header.movie],
       start: militaryTime(row[header.start]),
       auditorium: row[header.auditorium],
-    });
+    };
+    // END and Rating are only for the printed schedule (the solver ignores them).
+    // They're added only when the sheet has those columns, so other sheets parse as before.
+    if (header.end !== undefined) show.end = optionalTime(row[header.end]);
+    if (header.rating !== undefined) show.rating = cellText(row[header.rating]);
+    solverFormat.shows.push(show);
   }
   if (!solverFormat.shows.length) throw new Error('nothing to parse after header row');
   return solverFormat;
@@ -76,14 +81,53 @@ function findHeaderRow(data) {
 
       exclusions.add(headers.get(normalized));
 
-      // header ignores 'end' and 'rating' and only stores column indexes of 'start', 'movie', and 'auditorium'
-      if(!['end', 'rating'].includes(headers.get(normalized))) {
-        header[headers.get(normalized)] = j; 
+      // stores the column index of every recognized header ('end' and 'rating' are optional)
+      header[headers.get(normalized)] = j;
+      if (requiredHeaderFormat.every(val => exclusions.has(val))) {
+        // keep reading the rest of this row so optional columns after the required ones
+        // (e.g. START, END, AUD, MOVIE, Rating) are found too; stop at the first unknown header
+        for (let k = j + 1; k < data[i].length; k++) {
+          const key = headers.get(normalizeData(data[i][k]));
+          if (!key || exclusions.has(key)) break;
+          exclusions.add(key);
+          header[key] = k;
+        }
+        return { startRow: i, header };
       }
-      if (requiredHeaderFormat.every(val => exclusions.has(val))) return { startRow: i, header };
     }
   }
   throw new Error('Header row not found');
+}
+
+
+// END cells are only printed, so an unreadable one becomes blank instead of failing the whole sheet
+function optionalTime(value) {
+  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return '';
+  try {
+    return militaryTime(value);
+  } catch {
+    return '';
+  }
+}
+
+
+function cellText(value) {
+  return value === null || value === undefined ? '' : String(value).trim();
+}
+
+
+// The sheet's title line: the text in the rows above the header row
+// (e.g. "ROCKET SHEET COMPANY WITH LOCATION ETC"), or '' if there is none.
+function readSheetTitle(workbook) {
+  const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+  const spreadsheet = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+  const { startRow } = findHeaderRow(spreadsheet);
+  return spreadsheet
+    .slice(0, startRow)
+    .flat()
+    .filter((cell) => typeof cell === 'string' && cell.trim() !== '')
+    .map((cell) => cell.trim())
+    .join(' · ');
 }
 
 
@@ -102,5 +146,5 @@ if (typeof module !== 'undefined' && typeof require !== 'undefined' && require.m
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { parseSheet };
+  module.exports = { parseSheet, readSheetTitle };
 }
