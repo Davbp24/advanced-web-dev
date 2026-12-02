@@ -1,17 +1,8 @@
 import './assets/globals.css';
 import './assets/employees.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import EmployeeModal from './components/EmployeeModal.jsx';
 import { useNavigate } from 'react-router-dom';
-
-// Temporary sample data while the database is unavailable.
-const employees = [
-  { id: 1, employee_name: 'Alex Morgan', occupation: 'Server' },
-  { id: 2, employee_name: 'Casey Rivera', occupation: 'Usher' },
-  { id: 3, employee_name: 'Jordan Lee', occupation: 'Manager' },
-  { id: 4, employee_name: 'Sam Patel', occupation: 'Cashier' },
-  { id: 5, employee_name: 'Taylor Brooks', occupation: 'Projectionist' }
-];
 
 function Employees() {
   const navigate = useNavigate();
@@ -39,26 +30,31 @@ function Employees() {
 
 
 
-  // const [employees, setEmployees] = useState([]);
-  // const [loading, setLoading] = useState(true);
-  // const [error, setError] = useState('');
+  const [employees, setEmployees] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // useEffect(() => {
-  //   let canceled = false;
-  //   async function loadEmployees() {
-  //     try {
-  //       const result = await window.api.getEmployees();
-  //       if (!result.ok) throw new Error(result.error);
-  //       if (!canceled) setEmployees(result.employees);
-  //     } catch (err) {
-  //       if (!canceled) setError(err.message);
-  //     } finally {
-  //       if (!canceled) setLoading(false);
-  //     }
-  //   }
-  //   loadEmployees();
-  //   return () => { canceled = true; };
-  // }, []);
+  useEffect(() => {
+    let canceled = false;
+    async function loadEmployees() {
+      try {
+        if (!window.api?.getEmployees) throw new Error('Employee API unavailable. Open this page in the Electron app.');
+        const result = await window.api.getEmployees();
+        if (!result.ok) throw new Error(result.error);
+        if (!canceled) setEmployees(result.employees);
+      } catch (err) {
+        if (!canceled) setError(err.message);
+      } finally {
+        if (!canceled) setLoading(false);
+      }
+    }
+    loadEmployees();
+    return () => { canceled = true; };
+  }, []);
+
+  const onEmployeeCreated = (employee) => {
+    setEmployees((current) => [...current, employee].sort((a, b) => a.employee_name.localeCompare(b.employee_name)));
+  };
 
   return (
     <>
@@ -68,17 +64,19 @@ function Employees() {
     <main className="employees-page">
       <section className="employees-panel" aria-labelledby="employees-title">
         <h1 id="employees-title">Employees</h1>
+        {error && <p className="employees-error" role="alert">{error}</p>}
         <div className="employees-toolbar">
           <button
             className="employee-button employee-create-button"
             type="button"
+            disabled={loading}
             onClick={() => onCreateModal()}
           >
             Create Employee
           </button>
         </div>
         <div className="employees-table-wrapper">
-          <table className="employees-table" aria-labelledby="employees-title">
+          <table className="employees-table" aria-labelledby="employees-title" aria-busy={loading}>
             <thead>
               <tr>
                 <th scope="col">Employee Name</th>
@@ -88,6 +86,10 @@ function Employees() {
               </tr>
             </thead>
             <tbody>
+              {loading && <tr><td colSpan={4} className="employees-empty">Loading employees…</td></tr>}
+              {!loading && employees.length === 0 && (
+                <tr><td colSpan={4} className="employees-empty">{error ? 'Unable to load employees.' : 'No employees yet.'}</td></tr>
+              )}
               {employees.map((employee) => (
                 <tr key={employee.id}>
                   <th scope="row">{employee.employee_name}</th>
@@ -123,6 +125,7 @@ function Employees() {
       <EmployeeModal 
         mode={mode} 
         employee={selectedEmployee} 
+        onCreated={onEmployeeCreated}
         onClose={() => onCloseModal()} 
       />}
     </>

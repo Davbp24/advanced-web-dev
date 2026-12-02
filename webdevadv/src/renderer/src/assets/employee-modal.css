@@ -3,6 +3,10 @@
   gap: 6px;
 }
 
+.employee-modal-error {
+  color: #b91c1c;
+}
+
 .item label {
   font-weight: 600;
 }
