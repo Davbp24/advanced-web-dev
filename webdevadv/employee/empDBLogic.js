@@ -60,9 +60,22 @@ const editEmployee = (employeeID, name, occupation) => {
     return result; // SQLite update result, including the number of changed rows.
 }
 
+const deleteEmployee = (employeeID) => {
+    if (!db) throw new Error('Database not initialized');
+    if (!Number.isSafeInteger(employeeID) || employeeID <= 0) throw new Error('Invalid employee ID');
+
+    const statement = db.prepare(`
+        DELETE FROM employeesTable
+        WHERE id = ?
+    `);
+
+    return statement.run(employeeID); // SQLite delete result
+}
+
 export default {
     addEmployee,
     editEmployee,
+    deleteEmployee,
     retrieveEmployee,
     retrieveAllEmployees
 };
