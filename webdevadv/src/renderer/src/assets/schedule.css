@@ -30,6 +30,8 @@
 .schedule-column {
   flex: 1;
   min-width: 0;
+  max-height: 500px;
+  overflow-y: auto;
 }
 
 .file-date-section {
@@ -60,6 +62,59 @@
   color: #475569;
   font-size: 0.95rem;
   margin-top: 8px;
+}
+
+.schedule-carousel {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+}
+
+.saved-schedule-card {
+  flex: 0 0 220px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.saved-schedule-card:hover:not(:disabled) {
+  border-color: var(--blue-hover);
+  background-color: #f8fafc;
+}
+
+.saved-schedule-card:focus-visible {
+  outline: 3px solid var(--blue-focus);
+  outline-offset: 2px;
+}
+
+.saved-schedule-card:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.saved-schedule-date {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.saved-schedule-action {
+  font-size: 0.9rem;
+  color: var(--blue-accent);
+  font-weight: 600;
 }
 
 /*
