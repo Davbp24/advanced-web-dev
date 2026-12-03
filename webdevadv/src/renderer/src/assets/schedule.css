@@ -120,15 +120,44 @@
 /*
 employees row section
 */
+.schedule-employees-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.schedule-employees-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.schedule-employees-header h2 {
+  margin-bottom: 0;
+}
+
+.schedule-employees-header .schedule-button-primary {
+  margin-top: 0;
+}
+
 .employees-list {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
 }
 
 .employee-row {
   display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
   justify-content: space-between;
-  align-items: center;
+  align-items: start;
   flex-wrap: wrap;
   gap: 12px;
   padding: 12px 0;
@@ -139,15 +168,43 @@ employees row section
   border-bottom: none;
 }
 
-.employee-name {
+.employee-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.schedule-employee-name {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
   font-weight: 600;
+  line-height: 1.5;
+}
+
+.schedule-employee-id {
+  padding: 2px 8px;
+  border: 1px solid #dbe3ef;
+  border-radius: 4px;
+  background-color: #f8fafc;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
 .employee-shifts {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
+  width: 100%;
 }
 
 .shift-label {
@@ -156,6 +213,10 @@ employees row section
   gap: 8px;
   font-size: 0.9rem;
   color: #475569;
+}
+
+.shift-label span {
+  width: 65px;
 }
 
 /*

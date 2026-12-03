@@ -154,8 +154,18 @@ function Schedule() {
                         {!isLoading && employees.length == 0 ? <p className='schedule-status'> No employees exist yet</p> : ''}
                     </div>
 
-                    <div className='schedule-card schedule-column'>
-                        <h2>Employees</h2>
+                    <div className='schedule-card schedule-column schedule-employees-card'>
+                        <div className='schedule-employees-header'>
+                            <h2>Employees</h2>
+                            <button
+                                className='schedule-button schedule-button-primary'
+                                type="button"
+                                onClick={handleGenerateSchedule}
+                                disabled={generating}
+                            >
+                                {generating ? 'Generating...' : 'Generate Schedule'}
+                            </button>
+                        </div>
 
                         <div className='employees-list'>
                             {employees.map((employee) => (
@@ -166,7 +176,7 @@ function Schedule() {
                                     </div>
                                     <div className='employee-shifts'>
                                         <label className='shift-label'>
-                                            Start Shift
+                                            <span>Start Shift</span>
                                             <input
                                                 className='schedule-input'
                                                 type="time"
@@ -175,7 +185,7 @@ function Schedule() {
                                             />
                                         </label>
                                         <label className='shift-label'>
-                                            End Shift
+                                            <span>End Shift</span>
                                             <input
                                                 className='schedule-input'
                                                 type="time"
@@ -188,14 +198,6 @@ function Schedule() {
                             ))}
                         </div>
 
-                        <button
-                            className='schedule-button schedule-button-primary'
-                            type="button"
-                            onClick={handleGenerateSchedule}
-                            disabled={generating}
-                        >
-                            {generating ? 'Generating...' : 'Generate Schedule'}
-                        </button>
                     </div>
                 </div>
 
