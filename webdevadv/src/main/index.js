@@ -11,8 +11,12 @@ import {
   savePdf,
   loadPdf,
   listPdfIds,
+  getCredential,
+  saveCredential,
+  clearCredential,
   db
 } from '../../database/initialize'
+import { createAuth } from '../../auth/authLogic'
 import XLSX from 'xlsx'
 import employeeDB from '../../employee/empDBLogic'
 import { parseSheet, readSheetTitle } from '../../parser/parse'
@@ -103,7 +107,17 @@ app.whenReady().then(() => {
     return solve(data)
   })
 
+  // The manager sign-in, saved in the database's one-row credential table
+  const auth = createAuth({
+    store: {
+      get: () => getCredential(db),
+      save: (row) => saveCredential(db, row),
+      clear: () => clearCredential(db)
+    }
+  })
+
   registerIpcHandlers(ipcMain, {
+    auth,
     employees: employeeDB,
     pickFile: async () => {
       const result = await dialog.showOpenDialog({

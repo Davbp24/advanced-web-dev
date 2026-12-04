@@ -57,3 +57,15 @@
     transition: none;
   }
 }
+
+/* Account modal (components/AccountModal.jsx) */
+.account-modal-hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.account-modal-saved {
+  color: #15803d;
+  font-weight: 600;
+}

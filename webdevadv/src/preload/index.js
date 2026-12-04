@@ -30,7 +30,20 @@ const api = {
   // Saves a schedule's stored PDF wherever the user picks (for the View Schedules button).
   // downloadSchedulePdf(id) -> { ok: true, path } | { ok: false, canceled: true } | { ok: false, error }
   // getSchedules() items have hasPdf: true when a PDF is stored for that schedule.
-  downloadSchedulePdf: (id) => ipcRenderer.invoke('schedules:downloadPdf', id)
+  downloadSchedulePdf: (id) => ipcRenderer.invoke('schedules:downloadPdf', id),
+
+  // Manager sign-in. Every result is { ok: true, ... } or { ok: false, error }.
+  // getAuthStatus() -> { ok, signedIn, isDefault, username, defaultUsername?, defaultPassword? }
+  //   (the defaults are only included while they're still the sign-in)
+  getAuthStatus: () => ipcRenderer.invoke('auth:status'),
+  // signIn({ username, password }) -> { ok: true } | { ok: false, error }
+  signIn: (credentials) => ipcRenderer.invoke('auth:signIn', credentials),
+  signOut: () => ipcRenderer.invoke('auth:signOut'),
+  // changeCredentials({ username, currentPassword, newPassword, confirmPassword })
+  //   -> { ok: true, username } | { ok: false, error }  (leave newPassword blank to change only the username)
+  changeCredentials: (form) => ipcRenderer.invoke('auth:change', form),
+  // "Forgot password?": back to the default sign-in -> { ok: true }
+  resetCredentials: () => ipcRenderer.invoke('auth:reset')
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

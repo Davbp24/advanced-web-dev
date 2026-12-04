@@ -33,6 +33,20 @@ const TABLE_EMP = `
   )
 `
 
+// The manager's sign-in (auth/authLogic.js). At most one row (id is always 1).
+// Empty means the default sign-in (admin / 123) is still in use.
+// Only a scrypt hash + salt of the password is stored, never the password.
+const TABLE_CREDENTIAL_NAME = 'managerCredentialTable'
+const TABLE_CREDENTIAL = `
+  CREATE TABLE IF NOT EXISTS ${TABLE_CREDENTIAL_NAME} (
+    id            INTEGER PRIMARY KEY CHECK (id = 1),
+    username      TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    salt          TEXT NOT NULL,
+    updated_at    TEXT NOT NULL
+  )
+`
+
 let db; //necessary for initializedatabase function code
 
 
@@ -157,6 +171,28 @@ function listPdfIds(db) {
   return new Set(db.prepare(`SELECT schedule_id FROM ${TABLE_PDF_NAME}`).all().map((r) => r.schedule_id))
 }
 
+// The saved sign-in row, or null if the default is still in use.
+function getCredential(db) {
+  return (
+    db
+      .prepare(`SELECT username, password_hash, salt FROM ${TABLE_CREDENTIAL_NAME} WHERE id = 1`)
+      .get() ?? null
+  )
+}
+
+// Saves (or replaces) the one sign-in row in a single statement.
+function saveCredential(db, { username, password_hash, salt }) {
+  db.prepare(
+    `INSERT OR REPLACE INTO ${TABLE_CREDENTIAL_NAME} (id, username, password_hash, salt, updated_at)
+     VALUES (1, ?, ?, ?, ?)`
+  ).run(username, password_hash, salt, new Date().toISOString())
+}
+
+// "Forgot password?": removes the sign-in row only. No other table is touched.
+function clearCredential(db) {
+  db.prepare(`DELETE FROM ${TABLE_CREDENTIAL_NAME}`).run()
+}
+
 function initializeDatabase(){
   const dbPath = join(app.getPath('userData'), DATABASE_NAME)
   db = new Database(dbPath)
@@ -164,6 +200,7 @@ function initializeDatabase(){
   createTable(db, TABLE_SCHEDULE)
   createTable(db, TABLE_EMP)
   createTable(db, TABLE_PDF)
+  createTable(db, TABLE_CREDENTIAL)
 
   return db
 }
@@ -181,5 +218,8 @@ export {
   savePdf,
   loadPdf,
   listPdfIds,
+  getCredential,
+  saveCredential,
+  clearCredential,
   db
 }
