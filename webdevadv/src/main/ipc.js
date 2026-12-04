@@ -16,7 +16,12 @@ export const CHANNELS = {
   saveSchedule: 'schedules:save',
   getSchedules: 'schedules:getAll',
   generateSchedule: 'schedules:generate',
-  downloadSchedulePdf: 'schedules:downloadPdf'
+  downloadSchedulePdf: 'schedules:downloadPdf',
+  authStatus: 'auth:status',
+  signIn: 'auth:signIn',
+  signOut: 'auth:signOut',
+  changeCredentials: 'auth:change',
+  resetCredentials: 'auth:reset'
 }
 
 import { buildSolverInput } from './schedule.js'
@@ -42,6 +47,7 @@ function fail(err) {
 //   writeFile:     async (path, buffer) => void
 //   loadSchedules: () => [{ id, date, schedule: JSON text }]
 //   solve:         async (solverInput) => { ok, schedule } or { ok: false, error } (main/solver.js)
+//   auth:          the manager sign-in from createAuth() (auth/authLogic.js)
 export function createHandlers({
   employees,
   pickFile,
@@ -54,7 +60,8 @@ export function createHandlers({
   loadPdf,
   pdfIds,
   pickSavePath,
-  writeFile
+  writeFile,
+  auth
 }) {
   // The title line of the last sheet opened. The page only sends the shows to
   // generateSchedule, so the title is remembered here for the printed schedule.
@@ -168,6 +175,54 @@ export function createHandlers({
       }
     },
 
+    // Manager sign-in (auth/authLogic.js). Passwords are never logged.
+    // { ok: true, signedIn, isDefault, username, defaultUsername?, defaultPassword? }
+    authStatus() {
+      try {
+        return { ok: true, ...auth.status() }
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
+    async signIn(credentials) {
+      try {
+        await auth.signIn(credentials?.username, credentials?.password)
+        return { ok: true }
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
+    signOut() {
+      try {
+        auth.signOut()
+        return { ok: true }
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
+    // form = { username, currentPassword, newPassword, confirmPassword } -> { ok: true, username }
+    async changeCredentials(form) {
+      try {
+        const { username } = await auth.changeCredentials(form ?? {})
+        return { ok: true, username }
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
+    // "Forgot password?": back to the default sign-in
+    resetCredentials() {
+      try {
+        auth.resetCredentials()
+        return { ok: true }
+      } catch (err) {
+        return fail(err)
+      }
+    },
+
     // For the View Schedules download button: asks where to save the stored
     // PDF and writes it there. Returns { ok: true, path }, { ok: false, canceled: true }
     // if the save window is closed, or { ok: false, error }.
@@ -206,6 +261,11 @@ export function registerIpcHandlers(ipcMain, deps) {
   ipcMain.handle(CHANNELS.downloadSchedulePdf, (_, scheduleId) =>
     handlers.downloadSchedulePdf(scheduleId)
   )
+  ipcMain.handle(CHANNELS.authStatus, () => handlers.authStatus())
+  ipcMain.handle(CHANNELS.signIn, (_, credentials) => handlers.signIn(credentials))
+  ipcMain.handle(CHANNELS.signOut, () => handlers.signOut())
+  ipcMain.handle(CHANNELS.changeCredentials, (_, form) => handlers.changeCredentials(form))
+  ipcMain.handle(CHANNELS.resetCredentials, () => handlers.resetCredentials())
   return handlers
 }
 

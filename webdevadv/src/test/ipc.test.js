@@ -1,6 +1,31 @@
 import { describe, expect, test, vi } from 'vitest'
 import { CHANNELS, createHandlers, registerIpcHandlers } from '../main/ipc.js'
 
+// A stand-in for createAuth() (auth/authLogic.js): admin / 123 only.
+function fakeAuth() {
+  let signedIn = false
+  return {
+    calls: [],
+    status: () => ({ signedIn, isDefault: true, username: 'admin', defaultUsername: 'admin', defaultPassword: '123' }),
+    async signIn(username, password) {
+      if (username !== 'admin' || password !== '123') throw new Error('Username or password is incorrect.')
+      signedIn = true
+    },
+    signOut() {
+      signedIn = false
+    },
+    async changeCredentials(form) {
+      this.calls.push(form)
+      if (form.newPassword !== form.confirmPassword) throw new Error("New passwords don't match.")
+      return { username: form.username }
+    },
+    resetCredentials() {
+      this.calls.push('reset')
+      signedIn = false
+    }
+  }
+}
+
 // Fake versions of the real pieces, so these tests run without Electron or SQLite.
 function fakeDeps(overrides = {}) {
   const saved = []
@@ -31,6 +56,7 @@ function fakeDeps(overrides = {}) {
       writeFile: async (path, data) => written.push({ path, data }),
       loadSchedules: () => saved.map((schedule, i) => ({ id: i + 1, date: '2026-11-28', schedule })).reverse(),
       solve: async (input) => ({ ok: true, schedule: { date: input.date, status: 'OPTIMAL', assignments: [], warnings: [] } }),
+      auth: fakeAuth(),
       ...overrides
     }
   }
@@ -311,6 +337,61 @@ describe('download schedule PDF', () => {
   test('accepts the id as a string too (from the page)', async () => {
     const { handlers } = await savedWithPdf()
     expect((await handlers.downloadSchedulePdf('1')).ok).toBe(true)
+  })
+})
+
+describe('manager sign-in', () => {
+  test('status passes through in the { ok } shape', () => {
+    const { deps } = fakeDeps()
+    expect(createHandlers(deps).authStatus()).toEqual({
+      ok: true,
+      signedIn: false,
+      isDefault: true,
+      username: 'admin',
+      defaultUsername: 'admin',
+      defaultPassword: '123'
+    })
+  })
+
+  test('sign in, then sign out', async () => {
+    const { deps } = fakeDeps()
+    const handlers = createHandlers(deps)
+    expect(await handlers.signIn({ username: 'admin', password: '123' })).toEqual({ ok: true })
+    expect(handlers.authStatus().signedIn).toBe(true)
+    expect(handlers.signOut()).toEqual({ ok: true })
+    expect(handlers.authStatus().signedIn).toBe(false)
+  })
+
+  test('a wrong sign-in becomes { ok: false, error }', async () => {
+    const { deps } = fakeDeps()
+    expect(await createHandlers(deps).signIn({ username: 'admin', password: 'x' })).toEqual({
+      ok: false,
+      error: 'Username or password is incorrect.'
+    })
+  })
+
+  test('a missing sign-in body does not crash', async () => {
+    const { deps } = fakeDeps()
+    expect((await createHandlers(deps).signIn(undefined)).ok).toBe(false)
+  })
+
+  test('change passes the form through and returns the username', async () => {
+    const { deps } = fakeDeps()
+    const form = { username: 'danny', currentPassword: '123', newPassword: 'theater2026', confirmPassword: 'theater2026' }
+    expect(await createHandlers(deps).changeCredentials(form)).toEqual({ ok: true, username: 'danny' })
+    expect(deps.auth.calls).toEqual([form])
+  })
+
+  test('a refused change becomes { ok: false, error }', async () => {
+    const { deps } = fakeDeps()
+    const result = await createHandlers(deps).changeCredentials({ username: 'a', newPassword: 'x', confirmPassword: 'y' })
+    expect(result).toEqual({ ok: false, error: "New passwords don't match." })
+  })
+
+  test('reset', () => {
+    const { deps } = fakeDeps()
+    expect(createHandlers(deps).resetCredentials()).toEqual({ ok: true })
+    expect(deps.auth.calls).toEqual(['reset'])
   })
 })
 
