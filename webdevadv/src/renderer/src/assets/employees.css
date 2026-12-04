@@ -152,13 +152,39 @@ Buttons
   cursor: not-allowed;
 }
 
+.employees-error {
+  color: #b91c1c;
+  margin-bottom: 16px;
+}
+
+/*
+media queries
+*/
+@media (max-width: 1000px) {
+  .employees-page {
+    padding: 16px 24px;
+  }
+}
+
+@media (max-width: 500px) {
+  .employees-panel h1 {
+    font-size: clamp(1.75rem, 8vw, 2.5rem);
+  }
+
+  .employees-toolbar {
+    justify-content: center;
+    align-items: center;
+  }
+
+  .employee-button {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .employee-button {
     transition: none;
   }
 }
 
-.employees-error {
-  color: #b91c1c;
-  margin-bottom: 16px;
-}
+
