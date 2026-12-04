@@ -11,11 +11,22 @@ def to_minutes(hhmm):
     return int(hours) * 60 + int(minutes)
 
 
-def is_eligible(server, show, rules):
-    """Can this server take this show, based only on their shift window?"""
-    earliest = server["shift_start_min"] + rules["first_show_after_shift_start"]
-    latest = server["shift_end_min"] - rules["no_show_before_shift_end"]
-    return earliest <= show["start_min"] <= latest
+def is_on_shift(server, show):
+    """Hard rule: a show can only go to a server who is at work when it starts."""
+    return server["shift_start_min"] <= show["start_min"] <= server["shift_end_min"]
+
+
+def window_problem(server, show, rules):
+    """Soft rule: is this show in the first hour or the last 30 min of the shift?
+
+    Returns a short reason, or None if the show is inside the preferred window.
+    The solver avoids these, but will use them if it's the only way to cover a show.
+    """
+    if show["start_min"] < server["shift_start_min"] + rules["first_show_after_shift_start"]:
+        return "in the first hour of their shift"
+    if show["start_min"] > server["shift_end_min"] - rules["no_show_before_shift_end"]:
+        return "near the end of their shift"
+    return None
 
 
 # ---- Input validation ----------------------------------------------------
@@ -29,6 +40,10 @@ REQUIRED_RULES = [
     "min_servers_per_show",
     "max_servers_per_show",
 ]
+
+
+# Optional rule: gaps shorter than this are "rushed" and avoided much harder.
+DEFAULT_SHORTEST_GAP = 20
 
 
 def is_valid_time(value):
@@ -79,6 +94,11 @@ def validate_input(data):
                 errors.append("min_servers_per_show can't be more than max_servers_per_show")
             if rules["min_minutes_between_show_starts"] > rules["preferred_minutes_between_show_starts"]:
                 errors.append("min_minutes_between_show_starts can't be more than preferred_minutes_between_show_starts")
+            shortest = rules.get("shortest_minutes_between_show_starts", DEFAULT_SHORTEST_GAP)
+            if not is_whole_number(shortest):
+                errors.append("Rule 'shortest_minutes_between_show_starts' must be a whole number 0 or more")
+            elif shortest > rules["min_minutes_between_show_starts"]:
+                errors.append("shortest_minutes_between_show_starts can't be more than min_minutes_between_show_starts")
 
     # Servers
     servers = data["servers"]
@@ -149,13 +169,18 @@ def solve(data):
         for m in shows:
             x[(s["id"], m["id"])] = model.NewBoolVar(f"x_{s['id']}_{m['id']}")
 
-    # 3. Rule (hard): a server can only work shows inside their eligible window
+    # 3. Rule (hard): a server can only work shows that start while they're on shift.
+    #    The first-hour / last-30-min window is soft (see the objective).
+    out_of_window = []   # (server, show, reason) pairs the solver can still use if it has to
     for s in servers:
         for m in shows:
-            if not is_eligible(s, m, rules):
+            if not is_on_shift(s, m):
                 model.Add(x[(s["id"], m["id"])] == 0)
+            elif window_problem(s, m, rules):
+                out_of_window.append((s, m))
 
-    # 4. Rule: every show gets between min and max servers (min is soft, max is hard)
+    # 4. Rule: every show gets between min and max servers.
+    #    Coverage is the top priority (see the objective); max is hard.
     shortfall = {}
     for m in shows:
         assigned = sum(x[(s["id"], m["id"])] for s in servers)
@@ -164,17 +189,28 @@ def solve(data):
         model.Add(assigned <= rules["max_servers_per_show"])
         shortfall[m["id"]] = short
 
-    # 5. Rule (hard): a server's shows must start at least N minutes apart
+    # 5. Rule (soft): spacing between a server's shows. There's no hard minimum:
+    #    one server may have to cover every show, so close shows are allowed
+    #    but cost more the closer they are.
+    #      under `shortest` (20)        -> rushed: avoided hardest
+    #      `shortest` to `min_gap` (45) -> short:  used to fill gaps
+    #      `min_gap` to `preferred` (60) -> tight: slightly penalized
+    shortest = rules.get("shortest_minutes_between_show_starts", DEFAULT_SHORTEST_GAP)
     min_gap = rules["min_minutes_between_show_starts"]
-    conflicting_pairs = []
+    preferred_gap = rules["preferred_minutes_between_show_starts"]
+
+    rushed, short_gaps, tight = [], [], []
     for i, a in enumerate(shows):
         for b in shows[i + 1:]:
-            if abs(a["start_min"] - b["start_min"]) < min_gap:
-                conflicting_pairs.append((a, b))
-
-    for s in servers:
-        for a, b in conflicting_pairs:
-            model.Add(x[(s["id"], a["id"])] + x[(s["id"], b["id"])] <= 1)
+            gap = abs(a["start_min"] - b["start_min"])
+            if gap >= preferred_gap:
+                continue
+            bucket = rushed if gap < shortest else short_gaps if gap < min_gap else tight
+            for s in servers:
+                xa, xb = x[(s["id"], a["id"])], x[(s["id"], b["id"])]
+                both = model.NewBoolVar(f"both_{s['id']}_{a['id']}_{b['id']}")
+                model.Add(both >= xa + xb - 1)   # 1 when the server works both shows
+                bucket.append(both)
 
     # 6. Rule (soft): every server works at least N shows
     missing = {}
@@ -186,7 +222,7 @@ def solve(data):
 
     # ---- Objective: the score the solver tries to make as small as possible ----
 
-    # A. Fairness: keep the busiest and least-busy server close together
+    # Fairness: keep the busiest and least-busy server close together
     counts = []
     for s in servers:
         c = model.NewIntVar(0, len(shows), f"count_{s['id']}")
@@ -198,33 +234,29 @@ def solve(data):
     model.AddMinEquality(least, counts)
     imbalance = most - least
 
-    # B. Prefer 60+ min between a server's shows (45-59 is allowed but penalized)
-    preferred_gap = rules["preferred_minutes_between_show_starts"]
-    tight_pairs = []
-    for i, a in enumerate(shows):
-        for b in shows[i + 1:]:
-            gap = abs(a["start_min"] - b["start_min"])
-            if min_gap <= gap < preferred_gap:
-                tight_pairs.append((a, b))
-
-    tight = []
-    for s in servers:
-        for a, b in tight_pairs:
-            both = model.NewBoolVar(f"tight_{s['id']}_{a['id']}_{b['id']}")
-            model.Add(both >= x[(s["id"], a["id"])] + x[(s["id"], b["id"])] - 1)
-            tight.append(both)
-
-    # C. Don't add a second server to a show unless it helps
+    # Don't add a second server to a show unless it helps
     extra_servers = (sum(x.values()) + sum(shortfall.values())
                      - len(shows) * rules["min_servers_per_show"])
 
-    model.Minimize(
-        1000 * sum(shortfall.values())   # uncovered shows: worst
-        + 100 * sum(missing.values())    # servers below their minimum
-        + 10 * imbalance                 # unfair workload
-        + 3 * sum(tight)                 # gaps under 60 min
-        + 1 * extra_servers              # unnecessary second servers
+    # Everything except coverage, by priority
+    other_penalties = (
+        400 * sum(rushed)                                              # shows under 20 min apart
+        + 200 * sum(x[(s["id"], m["id"])] for s, m in out_of_window)   # first hour / last 30 min
+        + 100 * sum(missing.values())                                  # below minimum shows
+        + 40 * sum(short_gaps)                                         # 20-44 min apart
+        + 10 * imbalance                                               # unfair workload
+        + 3 * sum(tight)                                               # 45-59 min apart
+        + 1 * extra_servers                                            # unneeded second servers
     )
+    # Covering a show must beat every other rule combined, so its weight is
+    # bigger than the largest total the other penalties could ever reach.
+    max_other = (400 * len(rushed) + 200 * len(out_of_window)
+                 + 100 * rules["min_shows_per_server"] * len(servers)
+                 + 40 * len(short_gaps) + 10 * len(shows) + 3 * len(tight)
+                 + len(servers) * len(shows))
+    coverage_weight = max_other + 1
+
+    model.Minimize(coverage_weight * sum(shortfall.values()) + other_penalties)
 
     # 7. Solve
     solver = cp_model.CpSolver()
@@ -260,6 +292,30 @@ def solve(data):
                 "title": m["title"],
                 "start": m["start"],
             })
+    for s, m in out_of_window:
+        if solver.Value(x[(s["id"], m["id"])]) == 1:
+            warnings.append({
+                "type": "outside_preferred_window",
+                "server_id": s["id"],
+                "name": s["name"],
+                "show_id": m["id"],
+                "start": m["start"],
+                "reason": window_problem(s, m, rules),
+            })
+    for s in servers:
+        worked = sorted((m for m in shows if solver.Value(x[(s["id"], m["id"])]) == 1),
+                        key=lambda m: m["start_min"])
+        for a, b in zip(worked, worked[1:]):
+            gap = b["start_min"] - a["start_min"]
+            if gap < min_gap:
+                warnings.append({
+                    "type": "short_gap",
+                    "server_id": s["id"],
+                    "name": s["name"],
+                    "from": a["start"],
+                    "to": b["start"],
+                    "minutes": gap,
+                })
     for s in servers:
         if solver.Value(missing[s["id"]]) > 0:
             warnings.append({

@@ -13,10 +13,13 @@
 
 // Values confirmed with David (see solver/sample_input.json).
 export const DEFAULT_RULES = Object.freeze({
-  first_show_after_shift_start: 60, // no shows in the first hour of a shift
-  no_show_before_shift_end: 30, // no shows in the last 30 minutes of a shift
-  min_minutes_between_show_starts: 45, // a server's shows start at least 45 min apart
-  preferred_minutes_between_show_starts: 60, // ...ideally 60
+  first_show_after_shift_start: 60, // avoid shows in the first hour of a shift
+  no_show_before_shift_end: 30, // avoid shows in the last 30 minutes of a shift
+  // Spacing between a server's show starts. None of these are hard limits: every
+  // show must be covered, so the solver will go closer when it has to, and warns.
+  shortest_minutes_between_show_starts: 20, // under 20 is avoided hardest
+  min_minutes_between_show_starts: 45, // 20-44 is used only to fill gaps
+  preferred_minutes_between_show_starts: 60, // 45-59 is fine, 60+ is ideal
   min_shows_per_server: 4,
   min_servers_per_show: 1,
   max_servers_per_show: 2

@@ -43,7 +43,17 @@ function toMinutes(hhmm) {
 }
 
 /**
- * Checks every hard rule against a finished schedule.
+ * Checks a finished schedule against the rules.
+ *
+ * Hard rules (must never break):
+ *   - a server only gets shows that start while they're on shift
+ *   - no show has more than the max number of servers
+ *   - every show is covered if anyone is on shift when it starts
+ *   - any show left uncovered is reported in the warnings
+ * Soft rules (may bend to cover a show, but every bend must be warned):
+ *   - shows in the first hour / last 30 min of a shift
+ *   - a server's shows starting less than min_minutes_between_show_starts apart
+ *
  * Returns a list of problems; an empty list means the schedule is valid.
  */
 function findRuleViolations(input, schedule) {
@@ -52,6 +62,8 @@ function findRuleViolations(input, schedule) {
   const serversById = new Map(servers.map((s) => [s.id, s]))
   const showsById = new Map(shows.map((m) => [m.id, m]))
   const serversPerShow = new Map(shows.map((m) => [m.id, 0]))
+  const warnings = schedule.warnings ?? []
+  const warned = (type, test) => warnings.some((w) => w.type === type && test(w))
 
   for (const assignment of schedule.assignments) {
     const server = serversById.get(assignment.server_id)
@@ -59,8 +71,8 @@ function findRuleViolations(input, schedule) {
       problems.push(`Unknown server in output: ${assignment.server_id}`)
       continue
     }
-    const earliest = toMinutes(server.shift_start) + rules.first_show_after_shift_start
-    const latest = toMinutes(server.shift_end) - rules.no_show_before_shift_end
+    const shiftStart = toMinutes(server.shift_start)
+    const shiftEnd = toMinutes(server.shift_end)
     const starts = []
 
     for (const { show_id } of assignment.shows) {
@@ -70,8 +82,16 @@ function findRuleViolations(input, schedule) {
         continue
       }
       const start = toMinutes(show.start)
-      if (start < earliest || start > latest) {
-        problems.push(`${server.name} has ${show.start}, outside their window`)
+      if (start < shiftStart || start > shiftEnd) {
+        problems.push(`${server.name} has ${show.start}, when they're not on shift`)
+      }
+      const early = start < shiftStart + rules.first_show_after_shift_start
+      const late = start > shiftEnd - rules.no_show_before_shift_end
+      if (
+        (early || late) &&
+        !warned('outside_preferred_window', (w) => w.server_id === server.id && w.show_id === show_id)
+      ) {
+        problems.push(`${server.name} has ${show.start} outside their preferred window, with no warning`)
       }
       serversPerShow.set(show_id, serversPerShow.get(show_id) + 1)
       starts.push({ start, label: show.start })
@@ -79,22 +99,41 @@ function findRuleViolations(input, schedule) {
 
     starts.sort((a, b) => a.start - b.start)
     for (let i = 1; i < starts.length; i++) {
-      if (starts[i].start - starts[i - 1].start < rules.min_minutes_between_show_starts) {
-        problems.push(`${server.name} has ${starts[i - 1].label} and ${starts[i].label}, too close`)
+      const gap = starts[i].start - starts[i - 1].start
+      if (
+        gap < rules.min_minutes_between_show_starts &&
+        !warned('short_gap', (w) => w.server_id === server.id && w.from === starts[i - 1].label && w.to === starts[i].label)
+      ) {
+        problems.push(`${server.name} has ${starts[i - 1].label} and ${starts[i].label} (${gap} min), with no warning`)
       }
     }
   }
 
-  for (const [showId, count] of serversPerShow) {
+  for (const show of shows) {
+    const count = serversPerShow.get(show.id)
+    const start = toMinutes(show.start)
+    const someoneOnShift = servers.some(
+      (s) => toMinutes(s.shift_start) <= start && start <= toMinutes(s.shift_end)
+    )
     if (count > rules.max_servers_per_show) {
-      problems.push(`Show ${showId} has ${count} servers (max ${rules.max_servers_per_show})`)
+      problems.push(`Show ${show.id} has ${count} servers (max ${rules.max_servers_per_show})`)
+    }
+    if (count < rules.min_servers_per_show && someoneOnShift) {
+      problems.push(`Show ${show.id} (${show.start}) has no server, but someone was on shift`)
+    }
+    if (count < rules.min_servers_per_show && !warned('uncovered_show', (w) => w.show_id === show.id)) {
+      problems.push(`Show ${show.id} (${show.start}) is uncovered, with no warning`)
     }
   }
   return problems
 }
 
+function minutesToTime(total) {
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
 describe('solver', () => {
-  test('normal day: valid schedule, every show covered, everyone at minimum', { timeout: 30_000 }, async () => {
+  test('normal day: every show covered, everyone at minimum, no rules bent', { timeout: 30_000 }, async () => {
     const input = await loadInput('sample_input.json')
     const res = await runSolver(input, solverOptions())
 
@@ -106,20 +145,9 @@ describe('solver', () => {
     expect(schedule.assignments).toHaveLength(input.servers.length)
     expect(findRuleViolations(input, schedule)).toEqual([])
 
-    // A fully staffed day should need no warnings
+    // A fully staffed day shouldn't need to bend any rule
     expect(schedule.warnings).toEqual([])
 
-    // Every show has at least the minimum number of servers
-    for (const show of input.shows) {
-      const count = schedule.assignments.filter((a) =>
-        a.shows.some((s) => s.show_id === show.id)
-      ).length
-      expect(count, `Show ${show.id} (${show.start}) is uncovered`).toBeGreaterThanOrEqual(
-        input.rules.min_servers_per_show
-      )
-    }
-
-    // Every server meets the minimum number of shows
     for (const a of schedule.assignments) {
       expect(a.shows.length, `${a.name} is below minimum`).toBeGreaterThanOrEqual(
         input.rules.min_shows_per_server
@@ -127,27 +155,52 @@ describe('solver', () => {
     }
   })
 
-  test('understaffed day: still returns a valid schedule and flags uncovered shows', { timeout: 30_000 }, async () => {
+  test('understaffed day: still covers every show, and warns about each bent rule', { timeout: 30_000 }, async () => {
     const input = await loadInput('test_understaffed.json')
     const res = await runSolver(input, solverOptions())
 
     expect(res.ok, `Solver failed: ${res.error}`).toBe(true)
     const schedule = res.schedule
 
-    // It must not fail just because some shows can't be covered
     expect(['OPTIMAL', 'FEASIBLE']).toContain(schedule.status)
-    expect(schedule.assignments.length).toBeGreaterThan(0)
     expect(findRuleViolations(input, schedule)).toEqual([])
 
-    // Every uncovered show must be reported, and every reported show must really be uncovered
-    const covered = new Set(schedule.assignments.flatMap((a) => a.shows.map((s) => s.show_id)))
-    const uncovered = input.shows.filter((m) => !covered.has(m.id)).map((m) => m.id)
-    const warned = schedule.warnings
-      .filter((w) => w.type === 'uncovered_show')
-      .map((w) => w.show_id)
+    // Nothing is left uncovered...
+    expect(schedule.warnings.filter((w) => w.type === 'uncovered_show')).toEqual([])
+    // ...because rules were bent to do it, and those are reported
+    expect(schedule.warnings.length).toBeGreaterThan(0)
+  })
 
-    expect(uncovered.length).toBeGreaterThan(0)
-    expect(warned.sort()).toEqual(uncovered.sort())
+  test('one server covers every show on their shift (e.g. 13 shows before noon)', { timeout: 30_000 }, async () => {
+    const { rules } = await loadInput('sample_input.json')
+    const shows = Array.from({ length: 13 }, (_, i) => ({
+      id: `m${i + 1}`,
+      title: `Movie ${i + 1}`,
+      start: minutesToTime(9 * 60 + 30 + i * 12),
+      auditorium: (i % 8) + 1
+    }))
+    const input = {
+      date: '2026-12-03',
+      rules,
+      servers: [{ id: 's1', name: 'Opener', shift_start: '09:00', shift_end: '12:30' }],
+      shows
+    }
+    const res = await runSolver(input, solverOptions())
+
+    expect(res.ok, `Solver failed: ${res.error}`).toBe(true)
+    expect(res.schedule.assignments[0].shows).toHaveLength(13)
+    expect(findRuleViolations(input, res.schedule)).toEqual([])
+  })
+
+  test('a show nobody is on shift for is reported as uncovered', { timeout: 30_000 }, async () => {
+    const input = await loadInput('sample_input.json')
+    input.shows.push({ id: 'early', title: 'Early Show', start: '10:00', auditorium: 5 })
+    const res = await runSolver(input, solverOptions())
+
+    expect(res.ok, `Solver failed: ${res.error}`).toBe(true)
+    const uncovered = res.schedule.warnings.filter((w) => w.type === 'uncovered_show')
+    expect(uncovered.map((w) => w.show_id)).toEqual(['early'])
+    expect(findRuleViolations(input, res.schedule)).toEqual([])
   })
 })
 
