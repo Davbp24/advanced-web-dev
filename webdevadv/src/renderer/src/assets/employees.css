@@ -24,7 +24,7 @@
 
 .employees-table-wrapper {
   overflow-x: auto;
-  border: 1px solid #dbe3ef;
+  border: none;
   border-radius: 8px;
 }
 
@@ -32,6 +32,7 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left; /* align columns to leftmost side of their column widths */
+  background-color: #ffffff;
 }
 
 .employees-table th,
