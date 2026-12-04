@@ -14,3 +14,12 @@
   --z-modal: 500;
   --z-back-btn: 10;
 }
+
+body {
+  background-image: linear-gradient(
+    135deg,
+    #afcff7 0%,
+    #aed3fa 45%,
+    #d1dae6 100%
+  );
+}
