@@ -1,4 +1,3 @@
-import './assets/globals.css';
 import './assets/management.css';
 import './assets/error.css';
 import './assets/schedule.css';

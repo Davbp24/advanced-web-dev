@@ -1,4 +1,5 @@
 import './assets/main.css';
+import './assets/globals.css';
 
 import { StrictMode } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';

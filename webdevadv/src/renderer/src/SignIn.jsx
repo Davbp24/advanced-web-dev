@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import './assets/globals.css';
 import './assets/sign-in.css';
 import { useNavigate } from 'react-router-dom';
 
@@ -11,7 +10,6 @@ const users = new Set([
 
 // Sign in page
 function SignIn() {
-  const ipcHandle = () => window.electron.ipcRenderer.send('ping');
   const navigate = useNavigate();
   const userRef = useRef(null);
   const passwordRef = useRef(null);
