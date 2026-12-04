@@ -25,7 +25,8 @@ function createWindow() {
     height: 670,
     show: false,
     autoHideMenuBar: true,
-    ...(process.platform === 'linux' ? { icon } : {}),
+    // Window/taskbar icon on Windows and Linux (Mac uses the Dock icon instead)
+    ...(process.platform !== 'darwin' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
@@ -68,6 +69,10 @@ async function htmlToPdf(html) {
 app.whenReady().then(() => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
+
+  // In dev, the Mac Dock would show Electron's icon. The installed Mac app
+  // already gets the theater icon from build/icon.icns.
+  if (process.platform === 'darwin' && is.dev) app.dock?.setIcon(icon)
 
   initializeDatabase()
   // Default open or close DevTools by F12 in development
@@ -143,7 +148,7 @@ app.whenReady().then(() => {
 
 //close database connection completely before the application finishes.
 app.on('before-quit', () => {
-  if(db?.open) db.close()
+  if (db?.open) db.close()
 })
 
 app.on('window-all-closed', () => {

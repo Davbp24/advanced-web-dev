@@ -1,0 +1,47 @@
+<!--
+  Theater Scheduler app icon (the source).
+  Edit this file, then run `npm run icons` to regenerate build/icon.icns,
+  build/icon.ico, build/icon.png and resources/icon.png. Commit all of them.
+
+  Drawn on Apple's icon grid: 1024 x 1024 canvas, 824 x 824 rounded square
+  at (100, 100) with a 185 corner radius. Everything stays inside that square.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Blue rounded square -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+
+  <!-- The artwork below was drawn for an 896 square at (64, 64);
+       this scales it to fit the 824 square at (100, 100). -->
+  <g transform="translate(100 100) scale(0.919643) translate(-64 -64)">
+    <!-- Screen -->
+    <rect x="232" y="232" width="560" height="300" rx="28" fill="url(#screen)"/>
+
+    <!-- Red curtains and the bar across the top -->
+    <path d="M168 200 H330 C300 300 300 420 262 600 H168 Z" fill="#dc2626"/>
+    <path d="M856 200 H694 C724 300 724 420 762 600 H856 Z" fill="#dc2626"/>
+    <rect x="168" y="176" width="688" height="56" rx="20" fill="#b91c1c"/>
+
+    <!-- Two rows of seats -->
+    <g fill="#0f172a" opacity="0.9">
+      <rect x="232" y="640" width="120" height="96" rx="36"/>
+      <rect x="378" y="640" width="120" height="96" rx="36"/>
+      <rect x="526" y="640" width="120" height="96" rx="36"/>
+      <rect x="672" y="640" width="120" height="96" rx="36"/>
+      <rect x="196" y="768" width="140" height="104" rx="40"/>
+      <rect x="356" y="768" width="140" height="104" rx="40"/>
+      <rect x="528" y="768" width="140" height="104" rx="40"/>
+      <rect x="688" y="768" width="140" height="104" rx="40"/>
+    </g>
+  </g>
+</svg>

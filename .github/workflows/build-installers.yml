@@ -25,16 +25,20 @@ jobs:
             name: theater-scheduler-windows
             # Where the packaged solver ends up inside the built app
             solver: dist/win-unpacked/resources/solver/solver.exe
+            # The built files that should carry the theater icon (app + setup program)
+            icon: dist/win-unpacked/theater-scheduler.exe dist/*.exe
           - os: macos-latest # Apple Silicon (arm64)
             build: build:mac
             installer: webdevadv/dist/*.dmg
             name: theater-scheduler-mac-apple-silicon
             solver: dist/mac-arm64/Theater Scheduler.app/Contents/Resources/solver/solver
+            icon: '"dist/mac-arm64/Theater Scheduler.app/Contents/Resources/icon.icns"'
           - os: macos-15-intel # Intel (x64)
             build: build:mac
             installer: webdevadv/dist/*.dmg
             name: theater-scheduler-mac-intel
             solver: dist/mac/Theater Scheduler.app/Contents/Resources/solver/solver
+            icon: '"dist/mac/Theater Scheduler.app/Contents/Resources/icon.icns"'
 
     runs-on: ${{ matrix.os }}
 
@@ -86,6 +90,12 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then PY=.venv/Scripts/python.exe; else PY=.venv/bin/python; fi
           "${{ matrix.solver }}" < solver/sample_input.json > packaged-output.json
           "$PY" ../.github/scripts/check_solver_output.py solver/sample_input.json packaged-output.json
+
+      # Checks the built app (and the Windows setup program) has the theater icon,
+      # not Electron's default atom (scripts/check-icon.mjs).
+      - name: Check the app has the new icon
+        shell: bash
+        run: node scripts/check-icon.mjs ${{ matrix.icon }}
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
