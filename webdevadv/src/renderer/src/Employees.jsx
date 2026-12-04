@@ -1,4 +1,3 @@
-import './assets/globals.css';
 import './assets/employees.css';
 import { useEffect, useState } from 'react';
 import EmployeeModal from './components/EmployeeModal.jsx';

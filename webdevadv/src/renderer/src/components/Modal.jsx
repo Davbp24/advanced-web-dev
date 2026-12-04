@@ -1,5 +1,4 @@
-﻿import '../assets/globals.css'
-import '../assets/modal.css';
+﻿import '../assets/modal.css';
 
 export default function Modal({ title, subtitle = '', onClose, footer, children, action, pending = false }) {
   return (
