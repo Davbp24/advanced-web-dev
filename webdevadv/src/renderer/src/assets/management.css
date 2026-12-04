@@ -83,3 +83,18 @@
     transition: none;
   }
 }
+
+/* Account + Sign Out together in the top-right corner. Both use the
+   .sign-out-button look; this only positions them side by side. */
+.top-right-actions {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: var(--z-back-btn);
+  display: flex;
+  gap: 10px;
+}
+
+.top-right-actions .sign-out-button {
+  position: static;
+}

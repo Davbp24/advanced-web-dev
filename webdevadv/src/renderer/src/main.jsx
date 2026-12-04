@@ -9,6 +9,7 @@ import SignIn from './SignIn';
 import Management from './Management';
 import Employees from './Employees'
 import Error404 from './Error404'
+import RequireSignIn from './components/RequireSignIn'
 
 createRoot(document.getElementById('root')).render(
   
@@ -16,9 +17,9 @@ createRoot(document.getElementById('root')).render(
     <HashRouter>
       <Routes>
         <Route path="/" element={<SignIn />} />
-        <Route path="/management" element={<Management />} />
-        <Route path="/employees" element={<Employees />} />
-        <Route path ="/schedule" element={<Schedule />} />
+        <Route path="/management" element={<RequireSignIn><Management /></RequireSignIn>} />
+        <Route path="/employees" element={<RequireSignIn><Employees /></RequireSignIn>} />
+        <Route path ="/schedule" element={<RequireSignIn><Schedule /></RequireSignIn>} />
         <Route path="*" element={<Error404 />} />
       </Routes>
     </HashRouter>

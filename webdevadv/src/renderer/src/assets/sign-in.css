@@ -70,3 +70,52 @@ input {
     transition: none;
   }
 }
+
+/* Manager sign-in additions: defaults note, error line, Forgot password? link.
+   Small text in the same column; colors come from the existing palette. */
+.sign-in-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #475569;
+  text-align: center;
+}
+
+.sign-in-error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #b91c1c;
+}
+
+.forgot-password-link {
+  align-self: center;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--blue-accent);
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.forgot-password-link:hover {
+  color: var(--blue-hover);
+}
+
+.forgot-password-link:focus-visible {
+  outline: 3px solid var(--blue-focus);
+  outline-offset: 2px;
+}
+
+#sign-in-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Make the default username/password stand out in the note. */
+.sign-in-note strong {
+  font-weight: 600;
+  color: #0f172a;
+}
