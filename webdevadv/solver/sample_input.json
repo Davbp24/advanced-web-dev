@@ -3,6 +3,7 @@
     "rules": {
       "first_show_after_shift_start": 60,
       "no_show_before_shift_end": 30,
+      "shortest_minutes_between_show_starts": 20,
       "min_minutes_between_show_starts": 45,
       "preferred_minutes_between_show_starts": 60,
       "min_shows_per_server": 4,
