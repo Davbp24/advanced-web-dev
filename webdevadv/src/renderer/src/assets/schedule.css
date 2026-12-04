@@ -12,6 +12,7 @@
   flex-direction: row;
   gap: 32px;
   align-items: flex-start;
+  margin-top: 16px;
 }
 
 .schedule-card {
@@ -19,6 +20,7 @@
   border-radius: 8px;
   padding: 24px;
   background-color: #ffffff;
+  min-width: 265px;
 }
 
 .schedule-card h2 {
@@ -31,6 +33,7 @@
   flex: 1;
   min-width: 0;
   max-height: 500px;
+  min-width: 265px;
   overflow-y: auto;
 }
 
@@ -261,6 +264,34 @@ button section
   margin-top: 16px;
   background-color: var(--blue-accent);
   color: #ffffff;
+}
+
+
+/*
+media queries
+*/
+@media (max-width: 640px) {
+  .add-schedule-employees-section {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .add-schedule-employees-section .schedule-card {
+    width: 100%;
+  }
+}
+
+@media(max-width: 500px) {
+  .schedule-carousel {
+    flex-direction: column;
+    max-height: 300px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .saved-schedule-card {
+    flex: 0 0 60px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
