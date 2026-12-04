@@ -13,6 +13,7 @@
     "test": "vitest",
     "build": "electron-vite build",
     "build:solver": "node scripts/build-solver.mjs",
+    "icons": "electron scripts/build-icons.mjs",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build:solver && npm run build && electron-builder --dir",
     "build:win": "npm run build:solver && npm run build && electron-builder --win",
